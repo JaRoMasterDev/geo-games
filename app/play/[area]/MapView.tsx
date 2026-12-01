@@ -4,10 +4,10 @@ import { select } from "d3-selection";
 import "d3-transition";
 import { zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
 import {
+  Fragment,
   memo,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -15,6 +15,7 @@ import {
   type PointerEvent,
 } from "react";
 import type { ProjectedShape, Shape } from "@/lib/geo";
+import { MAP_COLORS } from "@/lib/palette";
 
 export type Tier = "first" | "later" | "missed";
 export type MapLabel = { id: string; text: string; tone?: "good" | "bad" };
@@ -48,30 +49,33 @@ type Props = {
   onHover?: (shape: Shape | null) => void;
 };
 
-/** Pattern fills for the two "found with help" states, as CSS `fill` values. */
-type Hatches = { later: string; missed: string };
-
 type ShapeLayerProps = Pick<
   Props,
   "projected" | "targetIds" | "tiers" | "revealId" | "selectedId" | "flash"
-> & { hatches: Hatches };
+> & {
+  /** Prefix of this map's pattern ids. */
+  uid: string;
+};
 
 type ShapeState = Omit<ShapeLayerProps, "projected" | "targetIds">;
 
 function stateClass(id: string, { tiers, revealId, selectedId, flash }: ShapeState) {
-  let cls = ` tier-${tiers[id] ?? "idle"}`;
+  let cls = tiers[id] ? " is-filled" : " is-blank";
   if (id === revealId) cls += " is-reveal";
   if (id === selectedId) cls += " is-selected";
   if (flash?.id === id) cls += " is-flash";
   return cls;
 }
 
-/** First-try finds are solid highlighter (a class); the other two are hatched. */
-function stateStyle(id: string, { tiers, hatches }: ShapeState): CSSProperties | undefined {
-  const tier = tiers[id];
-  if (tier === "later") return { fill: hatches.later };
-  if (tier === "missed") return { fill: hatches.missed };
-  return undefined;
+/**
+ * A found country is printed in its own colour: solid when it was found on
+ * the first try, striped when it took help, dotted when it had to be shown.
+ */
+function stateStyle(shape: Shape, { tiers, selectedId, uid }: ShapeState): CSSProperties | undefined {
+  const tier = tiers[shape.id];
+  if (!tier || shape.id === selectedId) return undefined;
+  if (tier === "first") return { fill: MAP_COLORS[shape.color] };
+  return { fill: `url(#${uid}-${tier === "later" ? "stripe" : "dot"}-${shape.color})` };
 }
 
 const ContextLayer = memo(function ContextLayer({
@@ -99,7 +103,7 @@ const TargetLayer = memo(function TargetLayer({ projected, targetIds, ...state }
           <path
             key={state.flash?.id === id ? `${id}:${state.flash.key}` : id}
             className={`shape is-target${stateClass(id, state)}`}
-            style={stateStyle(id, state)}
+            style={stateStyle(p.shape, state)}
             d={p.d}
             data-id={id}
           />
@@ -132,10 +136,7 @@ export default function MapView({
   const { k } = view;
   // Pattern ids must be unique: a hidden, previously visited map can still be in the document.
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const hatches = useMemo<Hatches>(
-    () => ({ later: `url(#${uid}-later)`, missed: `url(#${uid}-missed)` }),
-    [uid],
-  );
+
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -213,7 +214,7 @@ export default function MapView({
     onHover(null);
   }
 
-  const state = { tiers, revealId, selectedId, flash, hatches };
+  const state = { tiers, revealId, selectedId, flash, uid };
   // Markers go away once zooming in has made the country itself big enough to click.
   const needsMarker = (p: ProjectedShape) => p.area * k * k < MARKER_BELOW_AREA;
   const markers = projected.filter(
@@ -241,27 +242,31 @@ export default function MapView({
           <pattern id={`${uid}-sea`} width="6" height="6" patternUnits="userSpaceOnUse">
             <line className="map-sea-line" x1="0" y1="0.5" x2="6" y2="0.5" />
           </pattern>
-          {/* Hatches are sized in screen pixels, so they are scaled against the zoom. */}
-          <pattern
-            id={`${uid}-later`}
-            width="7"
-            height="7"
-            patternUnits="userSpaceOnUse"
-            patternTransform={`scale(${1 / k}) rotate(45)`}
-          >
-            <rect className="hatch-paper" width="7" height="7" />
-            <line className="hatch-mark" x1="0" y1="1.5" x2="7" y2="1.5" />
-          </pattern>
-          <pattern
-            id={`${uid}-missed`}
-            width="7"
-            height="7"
-            patternUnits="userSpaceOnUse"
-            patternTransform={`scale(${1 / k}) rotate(45)`}
-          >
-            <rect className="hatch-paper" width="7" height="7" />
-            <line className="hatch-bad" x1="0" y1="1.25" x2="7" y2="1.25" />
-          </pattern>
+          {/* Stripes and dots are sized in screen pixels, so they are scaled against the zoom. */}
+          {MAP_COLORS.map((color, i) => (
+            <Fragment key={color}>
+              <pattern
+                id={`${uid}-stripe-${i}`}
+                width="7"
+                height="7"
+                patternUnits="userSpaceOnUse"
+                patternTransform={`scale(${1 / k}) rotate(45)`}
+              >
+                <rect className="pattern-paper" width="7" height="7" />
+                <rect width="7" height="3.5" fill={color} />
+              </pattern>
+              <pattern
+                id={`${uid}-dot-${i}`}
+                width="7"
+                height="7"
+                patternUnits="userSpaceOnUse"
+                patternTransform={`scale(${1 / k}) rotate(45)`}
+              >
+                <rect className="pattern-paper" width="7" height="7" />
+                <circle cx="3.5" cy="3.5" r="2" fill={color} />
+              </pattern>
+            </Fragment>
+          ))}
         </defs>
         <rect className="map-sea" width={width} height={height} />
         <rect fill={`url(#${uid}-sea)`} width={width} height={height} />
@@ -278,7 +283,7 @@ export default function MapView({
                   <circle className="marker-hit" cx={cx} cy={cy} r={14 / k} />
                   <circle
                     className={`marker${stateClass(id, state)}`}
-                    style={stateStyle(id, state)}
+                    style={stateStyle(p.shape, state)}
                     cx={cx}
                     cy={cy}
                     r={6 / k}

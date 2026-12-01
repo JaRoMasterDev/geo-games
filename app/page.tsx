@@ -2,6 +2,9 @@ import Link from "next/link";
 import { AREAS, COUNTRIES, GROUPS, countriesOf, type Area } from "@/lib/countries";
 import BestBadge from "./_components/BestBadge";
 
+/** Bump when the thumbnails are drawn differently, so browsers drop their cached copies. */
+const THUMB_VERSION = 2;
+
 function Plate({ area, wide = false }: { area: Area; wide?: boolean }) {
   const count = countriesOf(area).length;
   return (
@@ -10,17 +13,17 @@ function Plate({ area, wide = false }: { area: Area; wide?: boolean }) {
         href={`/play/${area.slug}`}
         className="group flex h-full flex-col focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-mark"
       >
-        <div className={`overflow-hidden border-b border-ink bg-sea ${wide ? "aspect-[16/10] sm:aspect-[5/2]" : "aspect-[16/10]"}`}>
+        <div className={`overflow-hidden border-b border-ink bg-sea ${wide ? "aspect-[2/1]" : "aspect-[16/10]"}`}>
           {/* A prerendered SVG that follows the colour scheme; next/image has nothing to optimise here. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={`/thumb/${area.slug}`}
+            src={`/thumb/${area.slug}?v=${THUMB_VERSION}`}
             alt=""
             width={320}
             height={200}
             loading={wide ? "eager" : "lazy"}
             decoding="async"
-            className={`h-full w-full ${wide ? "object-contain" : "object-cover"}`}
+            className="h-full w-full object-cover"
           />
         </div>
         <div className="flex-1 px-3 py-2.5 group-hover:bg-ink group-hover:text-paper">
@@ -83,7 +86,9 @@ export default function Home() {
           </div>
           <ul
             className={`mb-10 grid gap-4 lg:mt-4 sm:gap-5 ${
-              section.id === "world" ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+              section.id === "world"
+                ? "max-w-3xl grid-cols-1"
+                : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
             }`}
           >
             {section.areas.map((area) => (

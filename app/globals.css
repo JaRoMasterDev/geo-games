@@ -2,8 +2,10 @@
 
 /*
  * The look: a printed blank-map worksheet. Black ink on white paper, square
- * corners, hairline rules, and one spot colour, a highlighter yellow that
- * marks what you have found. Red is the correcting pen and nothing else.
+ * corners and hairline rules. The interface has one spot colour, a
+ * highlighter yellow; red is the correcting pen and nothing else. The map
+ * itself is coloured in as you find countries, each in its own ink from the
+ * six in lib/palette.ts.
  */
 
 :root {
@@ -13,7 +15,6 @@
   --muted: #62625c;
   --line: #c9c9c1;
   --mark: #ffd60a;
-  --mark-soft: #fff1a3;
   --mark-ink: #141412;
   --bad: #cf2a1c;
 
@@ -21,7 +22,9 @@
   --sea-line: #c6d1d3;
   --land: #ffffff;
   --land-off: #cfd3ce;
+  --land-hover: #deded6;
   --border: #141412;
+  --border-filled: #141412;
   --border-off: #9da39d;
   --shade: rgb(20 20 18 / 0.55);
 }
@@ -34,7 +37,6 @@
     --muted: #a3a299;
     --line: #3b3b37;
     --mark: #ffd60a;
-    --mark-soft: #6b5c12;
     --mark-ink: #141412;
     --bad: #ff5a4d;
 
@@ -42,7 +44,9 @@
     --sea-line: #262624;
     --land: #34342f;
     --land-off: #1e1e1c;
+    --land-hover: #4b4b44;
     --border: #b9b8b0;
+    --border-filled: #131312;
     --border-off: #45453f;
     --shade: rgb(0 0 0 / 0.66);
   }
@@ -67,18 +71,6 @@ body {
   font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Diagonal stripes: "found, but with help". Shared by the map legend and the progress strip. */
-.stripes-mark {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--mark) 0 2px,
-    var(--land) 2px 4px
-  );
-}
-.stripes-bad {
-  background: repeating-linear-gradient(135deg, var(--bad) 0 2px, var(--land) 2px 4px);
-}
-
 /* ----------------------------------------------------------------- Map --- */
 
 .map-svg {
@@ -99,16 +91,9 @@ body {
   stroke: var(--sea-line);
   stroke-width: 1;
 }
-.hatch-paper {
+/* The paper showing between the stripes and dots of a patterned country. */
+.pattern-paper {
   fill: var(--land);
-}
-.hatch-mark {
-  stroke: var(--mark);
-  stroke-width: 3;
-}
-.hatch-bad {
-  stroke: var(--bad);
-  stroke-width: 2.5;
 }
 
 .shape {
@@ -125,13 +110,18 @@ body {
   cursor: pointer;
 }
 @media (hover: hover) {
-  .map-svg .shape.is-target.tier-idle:hover {
-    fill: var(--mark-soft);
+  .map-svg .shape.is-target.is-blank:hover {
+    fill: var(--land-hover);
   }
 }
-.shape.tier-first,
-.shape.is-selected {
-  fill: var(--mark);
+/* Coloured-in countries keep a dark outline in light and dark mode alike. */
+.shape.is-filled,
+.marker.is-filled {
+  stroke: var(--border-filled);
+}
+.shape.is-selected,
+.marker.is-selected {
+  fill: var(--ink);
 }
 .shape.is-flash {
   animation: flash-bad 700ms steps(1, end);
@@ -150,10 +140,6 @@ body {
 .marker-hit {
   fill: transparent;
   cursor: pointer;
-}
-.marker.tier-first,
-.marker.is-selected {
-  fill: var(--mark);
 }
 .marker.is-flash {
   animation: flash-bad 700ms steps(1, end);

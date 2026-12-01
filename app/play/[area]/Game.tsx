@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { formatTime, saveBest, useBestScores } from "@/lib/best";
 import {
   AREA_BY_SLUG,
@@ -11,6 +11,7 @@ import {
   type Country,
 } from "@/lib/countries";
 import { buildShapes, projectShapes, projectionFor, type Shape } from "@/lib/geo";
+import { MAP_COLORS } from "@/lib/palette";
 import MapView, { type MapLabel, type Spot, type Tier } from "./MapView";
 
 // ------------------------------------------------------------------ data ---
@@ -52,15 +53,24 @@ function questionSize(name: string): string {
 
 const TIER_LABEL: Record<Tier, string> = {
   first: "First try",
-  later: "With help",
-  missed: "Shown to you",
+  later: "Hints or extra tries",
+  missed: "Not guessed",
 };
 
-const TIER_SWATCH: Record<Tier, string> = {
-  first: "bg-mark",
-  later: "stripes-mark",
-  missed: "stripes-bad",
-};
+/** The same marks the map uses, as a CSS background: solid, striped or dotted. */
+function swatch(color: string, tier: Tier): CSSProperties {
+  if (tier === "first") return { background: color };
+  if (tier === "later") {
+    return {
+      background: `repeating-linear-gradient(135deg, ${color} 0 2px, var(--land) 2px 4px)`,
+    };
+  }
+  return {
+    backgroundColor: "var(--land)",
+    backgroundImage: `radial-gradient(${color} 1.1px, transparent 1.5px)`,
+    backgroundSize: "4px 4px",
+  };
+}
 
 /** Wrong guesses allowed before the answer is given away. */
 const MAX_WRONG = 3;
@@ -186,6 +196,18 @@ export default function Game({ slug }: { slug: string }) {
     const projected = projectShapes(shapes, projection).filter((p) => p.d !== "");
     return { projected, byId: new Map(projected.map((p) => [p.shape.id, p])) };
   }, [shapes, size, area]);
+
+  const colorOf = useMemo(() => {
+    const byId = new Map((shapes ?? []).map((s) => [s.id, MAP_COLORS[s.color]]));
+    return (id: string) => byId.get(id) ?? "var(--ink)";
+  }, [shapes]);
+
+  // Explore shows the finished map: every country printed in its colour.
+  const allFound = useMemo(() => {
+    const tiers: Record<string, Tier> = {};
+    for (const id of targetIds) tiers[id] = "first";
+    return tiers;
+  }, [targetIds]);
 
   const target: Country | null =
     quiz && !quiz.done ? (COUNTRY_BY_ID.get(quiz.order[quiz.index]) ?? null) : null;
@@ -426,12 +448,9 @@ export default function Game({ slug }: { slug: string }) {
                 <li
                   key={id}
                   className={`flex-1 ${
-                    tier
-                      ? TIER_SWATCH[tier]
-                      : i === quiz?.index && !quiz.done
-                        ? "bg-ink"
-                        : "bg-paper"
+                    tier ? "" : i === quiz?.index && !quiz.done ? "bg-ink" : "bg-paper"
                   }`}
+                  style={tier ? swatch(colorOf(id), tier) : undefined}
                 />
               );
             })}
@@ -487,7 +506,7 @@ export default function Game({ slug }: { slug: string }) {
               projected={map.projected}
               byId={map.byId}
               targetIds={targetIds}
-              tiers={mode === "quiz" ? (quiz?.results ?? NO_TIERS) : NO_TIERS}
+              tiers={mode === "quiz" ? (quiz?.results ?? NO_TIERS) : allFound}
               revealId={mode === "quiz" && quiz?.hint === 2 && target ? target.id : null}
               selectedId={mode === "explore" ? selectedId : null}
               flash={mode === "quiz" ? flash : null}
@@ -548,7 +567,7 @@ export default function Game({ slug }: { slug: string }) {
             <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-y border-line py-2 text-sm">
               {(["first", "later", "missed"] as const).map((tier) => (
                 <li key={tier} className="flex items-center gap-2 tabular-nums">
-                  <span className={`h-3 w-3 border border-ink ${TIER_SWATCH[tier]}`} />
+                  <span className="h-3 w-3 border border-ink" style={swatch("var(--ink)", tier)} />
                   {TIER_LABEL[tier]}{" "}
                   {quiz.order.filter((id) => quiz.results[id] === tier).length}
                 </li>
@@ -560,7 +579,8 @@ export default function Game({ slug }: { slug: string }) {
                 {toReview.map((id) => (
                   <li key={id} className="flex items-center gap-2 py-0.5">
                     <span
-                      className={`h-3 w-3 shrink-0 border border-ink ${TIER_SWATCH[quiz.results[id]]}`}
+                      className="h-3 w-3 shrink-0 border border-ink"
+                      style={swatch(colorOf(id), quiz.results[id])}
                     />
                     {COUNTRY_BY_ID.get(id)?.name}
                   </li>

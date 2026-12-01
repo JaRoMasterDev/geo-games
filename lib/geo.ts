@@ -2,14 +2,16 @@
 
 import {
   geoAzimuthalEqualArea,
+  geoCentroid,
   geoCircle,
+  geoDistance,
   geoEqualEarth,
   geoPath,
   type GeoContext,
   type GeoProjection,
 } from "d3-geo";
 import type { Feature, MultiPolygon, Polygon } from "geojson";
-import { feature, merge } from "topojson-client";
+import { feature, merge, neighbors } from "topojson-client";
 import type {
   GeometryCollection,
   MultiPolygon as TopoMultiPolygon,
@@ -23,6 +25,7 @@ import {
   type Area,
   type Country,
 } from "./countries";
+import { MAP_COLORS } from "./palette";
 
 export type Shape = {
   /** Unique key. For countries this is the country id. */
@@ -30,6 +33,8 @@ export type Shape = {
   name: string;
   /** `null` for territories and other land that is not one of the 197 countries. */
   country: Country | null;
+  /** Index into `MAP_COLORS`. No two countries that touch share one. */
+  color: number;
   geometry: Polygon | MultiPolygon;
 };
 
@@ -48,17 +53,22 @@ const MERGE_INTO: Record<string, string> = {
 /** Turns the Natural Earth 1:50m topology into one shape per country / territory. */
 export function buildShapes(topology: Topology): Shape[] {
   const collection = topology.objects.countries as GeometryCollection;
+  const geometries = collection.geometries as CountryGeometry[];
   const groups = new Map<string, { rawName: string; parts: CountryGeometry[] }>();
 
-  for (const g of collection.geometries as CountryGeometry[]) {
+  const keys = geometries.map((g) => {
     const rawName = g.properties?.name ?? "";
-    if (rawName === "Antarctica") continue;
-    const key =
-      MERGE_INTO[rawName] ?? (g.id != null ? String(g.id) : `t:${rawName}`);
+    if (rawName === "Antarctica") return null;
+    return MERGE_INTO[rawName] ?? (g.id != null ? String(g.id) : `t:${rawName}`);
+  });
+
+  geometries.forEach((g, i) => {
+    const key = keys[i];
+    if (key === null) return;
     const group = groups.get(key);
     if (group) group.parts.push(g);
-    else groups.set(key, { rawName, parts: [g] });
-  }
+    else groups.set(key, { rawName: g.properties?.name ?? "", parts: [g] });
+  });
 
   const shapes: Shape[] = [];
   for (const [id, { rawName, parts }] of groups) {
@@ -70,6 +80,7 @@ export function buildShapes(topology: Topology): Shape[] {
     shapes.push({
       id,
       country,
+      color: 0,
       name: country?.name ?? TERRITORY_NAMES[rawName] ?? rawName,
       geometry,
     });
@@ -82,12 +93,96 @@ export function buildShapes(topology: Topology): Shape[] {
     shapes.push({
       id: tuvalu.id,
       country: tuvalu,
+      color: 0,
       name: tuvalu.name,
       geometry: geoCircle().center([179.2, -8.52]).radius(0.05)(),
     });
   }
 
+  // Which countries share a border, read off the arcs they have in common.
+  const borders = new Map<string, Set<string>>();
+  const link = (a: string, b: string) => {
+    if (a === b || !COUNTRY_BY_ID.has(a) || !COUNTRY_BY_ID.has(b)) return;
+    if (!borders.has(a)) borders.set(a, new Set());
+    if (!borders.has(b)) borders.set(b, new Set());
+    borders.get(a)!.add(b);
+    borders.get(b)!.add(a);
+  };
+  neighbors(geometries).forEach((adjacent, i) => {
+    const a = keys[i];
+    if (a === null) return;
+    for (const j of adjacent) {
+      const b = keys[j];
+      if (b !== null) link(a, b);
+    }
+  });
+
+  assignColors(shapes.filter((s) => s.country), borders);
   return shapes;
+}
+
+/**
+ * Colours the countries so that neighbours always differ. Island nations have
+ * no borders, so they are set against the three countries nearest to them;
+ * otherwise a chain of islands could all come out the same colour.
+ */
+function assignColors(countries: Shape[], borders: Map<string, Set<string>>) {
+  const centroids = new Map(countries.map((s) => [s.id, geoCentroid(s.geometry)]));
+  const islands = countries.filter((s) => !borders.get(s.id)?.size);
+  for (const island of islands) {
+    const from = centroids.get(island.id)!;
+    const nearest = countries
+      .filter((s) => s.id !== island.id)
+      .map((s) => ({ id: s.id, d: geoDistance(from, centroids.get(s.id)!) }))
+      .sort((a, b) => a.d - b.d || a.id.localeCompare(b.id))
+      .slice(0, 3);
+    for (const { id } of nearest) {
+      if (!borders.has(island.id)) borders.set(island.id, new Set());
+      if (!borders.has(id)) borders.set(id, new Set());
+      borders.get(island.id)!.add(id);
+      borders.get(id)!.add(island.id);
+    }
+  }
+
+  // Smallest-last ordering: peel off the least connected country each time,
+  // then colour in reverse. For a map this never needs more than six colours.
+  const degree = new Map(countries.map((s) => [s.id, borders.get(s.id)?.size ?? 0]));
+  const remaining = new Set(countries.map((s) => s.id));
+  const order: string[] = [];
+  while (remaining.size > 0) {
+    let pick = "";
+    for (const id of remaining) {
+      if (!pick || degree.get(id)! < degree.get(pick)! || (degree.get(id) === degree.get(pick) && id < pick)) {
+        pick = id;
+      }
+    }
+    remaining.delete(pick);
+    order.push(pick);
+    for (const n of borders.get(pick) ?? []) {
+      if (remaining.has(n)) degree.set(n, degree.get(n)! - 1);
+    }
+  }
+
+  const colorOf = new Map<string, number>();
+  const used = MAP_COLORS.map(() => 0);
+  for (const id of order.reverse()) {
+    const taken = new Set<number>();
+    for (const n of borders.get(id) ?? []) {
+      const c = colorOf.get(n);
+      if (c !== undefined) taken.add(c);
+    }
+    // Among the free colours, take the one used least so far, to keep the map balanced.
+    let best = -1;
+    for (let c = 0; c < MAP_COLORS.length; c++) {
+      if (taken.has(c)) continue;
+      if (best === -1 || used[c] < used[best]) best = c;
+    }
+    if (best === -1) best = used.indexOf(Math.min(...used));
+    colorOf.set(id, best);
+    used[best]++;
+  }
+
+  for (const shape of countries) shape.color = colorOf.get(shape.id) ?? 0;
 }
 
 /**
