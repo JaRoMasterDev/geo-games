@@ -3,6 +3,8 @@
 Three small games for learning where the countries of the world are. They run
 in the browser on a blank map that gets coloured in as you go.
 
+Play at **https://geo-games.jarne-rolf.de**
+
 - **Find it**: you get a name and click the country on the map.
 - **Name it**: one country is shown in black and you type its name.
 - **Name them all**: you type every country you can think of, and each one
@@ -49,6 +51,10 @@ Other commands:
 
 Every page is prerendered, so the app can be hosted anywhere Next.js runs.
 
+If you host your own copy, set `NEXT_PUBLIC_SITE_URL` to its address (for
+example `https://maps.example.org`) when building. Canonical links, the sitemap
+and the social preview use it.
+
 ## How it is built
 
 The app uses [Next.js](https://nextjs.org) (App Router), React, TypeScript and
@@ -62,6 +68,7 @@ Tailwind CSS. Maps are drawn as SVG with [d3-geo](https://d3js.org/d3-geo) and
 | `lib/names.ts`       | Matching typed names, including alternative names                 |
 | `lib/palette.ts`     | The six map colours                                               |
 | `lib/games.ts`       | The list of games                                                 |
+| `lib/site.ts`        | Site name, address and page metadata                              |
 | `app/_components/`   | The map view and the pieces the games share                       |
 | `app/play/`          | Find it                                                           |
 | `app/name-it/`       | Name it                                                           |

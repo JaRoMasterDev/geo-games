@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AREAS, AREA_BY_SLUG, countriesOf } from "@/lib/countries";
+import { GAME_BY_ID } from "@/lib/games";
+import { pageMetadata } from "@/lib/site";
 import GameFrame from "../../_components/GameFrame";
 import Game from "./Game";
 
@@ -9,14 +11,19 @@ export function generateStaticParams() {
   return AREAS.map((area) => ({ area: area.slug }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/play/[area]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/play/[area]">): Promise<Metadata> {
   const { area: slug } = await params;
   const area = AREA_BY_SLUG.get(slug);
   if (!area) return {};
-  return {
-    title: area.name,
-    description: `${area.name}: find all ${countriesOf(area).length} countries on the map.`,
-  };
+  const game = GAME_BY_ID.find;
+  const count = countriesOf(area).length;
+  return pageMetadata({
+    path: `${game.playPath}/${area.slug}`,
+    title: game.mapTitle(area.name, count),
+    description: game.mapDescription(area.name, count),
+  });
 }
 
 export default function PlayPage({ params }: PageProps<"/play/[area]">) {

@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { GAME_BY_ID } from "@/lib/games";
+import { pageMetadata } from "@/lib/site";
 import MapIndex from "../_components/MapIndex";
 
-export const metadata: Metadata = {
-  title: "Name them all",
-  description:
-    "Type the names of every country you can think of and watch them appear on the map.",
-};
+const game = GAME_BY_ID.name;
+
+export const metadata: Metadata = pageMetadata({
+  path: game.indexPath,
+  title: game.indexTitle,
+  description: game.indexDescription,
+});
 
 export default function NameIndex() {
   return <MapIndex game="name" />;

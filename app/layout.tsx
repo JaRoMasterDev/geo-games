@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
+import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // One family for everything. Its width axis gives the condensed headlines and
@@ -11,12 +12,28 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: "Country Finder",
-    template: "%s · Country Finder",
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: { default: SITE_TITLE, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  // Pages set their own canonical address and preview; this covers the rest.
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [SHARE_IMAGE],
   },
-  description:
-    "Learn all 197 countries on 23 maps: find each one on a blank map, name the one that is marked, or name them all from memory.",
+  twitter: { card: "summary_large_image" },
+};
+
+// The browser's own chrome takes the colour of the paper.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f6f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#131312" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

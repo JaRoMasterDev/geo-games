@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AREAS, COUNTRIES, GROUPS, countriesOf, type Area } from "@/lib/countries";
-import { GAMES, GAME_BY_ID, SOURCE_URL, type GameId } from "@/lib/games";
+import { GAMES, GAME_BY_ID, type GameId } from "@/lib/games";
+import { SOURCE_URL } from "@/lib/site";
 import BestBadge from "./BestBadge";
 
 /** Bump when the thumbnails are drawn differently, so browsers drop their cached copies. */
