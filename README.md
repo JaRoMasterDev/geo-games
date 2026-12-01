@@ -26,7 +26,7 @@ countries.
   are accepted (USA, Ivory Coast, Czech Republic, St. Lucia, ...).
 - An explore mode to look around a map without being quizzed.
 - Best results are kept per game and map in the browser's local storage.
-  There are no accounts and no server-side data.
+  There are no accounts, and your results never leave your browser.
 - Light and dark colour schemes, and a layout that works on phones.
 
 ## Getting started
@@ -50,6 +50,11 @@ Other commands:
 | `npx tsc --noEmit` | Type-check                 |
 
 Every page is prerendered, so the app can be hosted anywhere Next.js runs.
+
+The hosted site counts page views with
+[Vercel Web Analytics](https://vercel.com/docs/analytics), which uses no
+cookies and does not identify visitors. It is only switched on when the app is
+built on Vercel; a copy hosted anywhere else collects nothing.
 
 If you host your own copy, set `NEXT_PUBLIC_SITE_URL` to its address (for
 example `https://maps.example.org`) when building. Canonical links, the sitemap
