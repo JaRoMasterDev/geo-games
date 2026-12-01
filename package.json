@@ -1,6 +1,17 @@
 {
   "name": "geo-games",
   "version": "0.1.0",
+  "description": "Three small browser games for learning where the countries of the world are.",
+  "license": "AGPL-3.0-only",
+  "author": "Jarne Rolf",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JaRoMasterDev/geo-games.git"
+  },
+  "homepage": "https://github.com/JaRoMasterDev/geo-games#readme",
+  "bugs": {
+    "url": "https://github.com/JaRoMasterDev/geo-games/issues"
+  },
   "private": true,
   "scripts": {
     "dev": "next dev",

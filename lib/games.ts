@@ -1,5 +1,8 @@
 // The games on offer. All are played on the same set of maps.
 
+/** Where the source code lives. The AGPL asks that people using the site can get it. */
+export const SOURCE_URL = "https://github.com/JaRoMasterDev/geo-games";
+
 export type GameId = "find" | "nameit" | "name";
 
 export type GameInfo = {

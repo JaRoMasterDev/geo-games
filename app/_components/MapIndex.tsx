@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AREAS, COUNTRIES, GROUPS, countriesOf, type Area } from "@/lib/countries";
-import { GAMES, GAME_BY_ID, type GameId } from "@/lib/games";
+import { GAMES, GAME_BY_ID, SOURCE_URL, type GameId } from "@/lib/games";
 import BestBadge from "./BestBadge";
 
 /** Bump when the thumbnails are drawn differently, so browsers drop their cached copies. */
@@ -123,6 +123,11 @@ export default function MapIndex({ game }: { game: GameId }) {
 
       <footer className="border-t-2 border-ink pt-4 text-sm text-muted">
         Map data from Natural Earth, public domain. Regions follow the United Nations geoscheme.
+        Free software under the AGPL 3.0;{" "}
+        <a href={SOURCE_URL} className="text-ink underline underline-offset-2 hover:no-underline">
+          source code on GitHub
+        </a>
+        .
       </footer>
     </main>
   );
