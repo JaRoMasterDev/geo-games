@@ -1,69 +1,101 @@
-import Image from "next/image";
+import Link from "next/link";
+import { AREAS, COUNTRIES, GROUPS, countriesOf, type Area } from "@/lib/countries";
+import BestBadge from "./_components/BestBadge";
+
+function Plate({ area, wide = false }: { area: Area; wide?: boolean }) {
+  const count = countriesOf(area).length;
+  return (
+    <li className="border border-ink">
+      <Link
+        href={`/play/${area.slug}`}
+        className="group flex h-full flex-col focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-mark"
+      >
+        <div className={`overflow-hidden border-b border-ink bg-sea ${wide ? "aspect-[16/10] sm:aspect-[5/2]" : "aspect-[16/10]"}`}>
+          {/* A prerendered SVG that follows the colour scheme; next/image has nothing to optimise here. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/thumb/${area.slug}`}
+            alt=""
+            width={320}
+            height={200}
+            loading={wide ? "eager" : "lazy"}
+            decoding="async"
+            className={`h-full w-full ${wide ? "object-contain" : "object-cover"}`}
+          />
+        </div>
+        <div className="flex-1 px-3 py-2.5 group-hover:bg-ink group-hover:text-paper">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="font-semibold">{area.name}</h3>
+            <span className="shrink-0 text-sm tabular-nums">{count}</span>
+          </div>
+          <p className="text-sm text-muted group-hover:text-paper">{area.blurb}</p>
+          <BestBadge slug={area.slug} />
+        </div>
+      </Link>
+    </li>
+  );
+}
 
 export default function Home() {
+  const sections = GROUPS.map((group) => {
+    const areas = AREAS.filter((a) => a.group === group.id);
+    const regions = new Set(areas.flatMap((a) => a.regions));
+    return {
+      ...group,
+      areas,
+      countries: COUNTRIES.filter((c) => regions.has(c.region)).length,
+    };
+  });
+  // The whole world leads; the continents follow.
+  sections.sort((a, b) => Number(b.id === "world") - Number(a.id === "world"));
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-16 sm:px-8">
+      <header className="grid gap-x-10 gap-y-4 py-8 sm:py-12 lg:grid-cols-[1fr_22rem] lg:items-end">
+        <h1 className="font-stretch-extra-condensed text-7xl font-black leading-[0.85] sm:text-9xl">
+          Country
+          <br />
+          Finder
+        </h1>
+        <p className="max-w-md text-lg leading-snug">
+          A blank map and a question: where is it? {COUNTRIES.length} countries on {AREAS.length}{" "}
+          maps. Start with a region of five and work up to the whole world.
+        </p>
+      </header>
+
+      {sections.map((section) => (
+        <section
+          key={section.id}
+          aria-labelledby={`group-${section.id}`}
+          className="grid border-t-2 border-ink lg:grid-cols-[15rem_1fr]"
+        >
+          <div className="py-4 lg:pr-6">
+            <h2
+              id={`group-${section.id}`}
+              className="font-stretch-condensed text-3xl font-extrabold leading-none"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+              {section.name}
+            </h2>
+            <p className="mt-1.5 text-sm tabular-nums text-muted">
+              {section.countries} countries, {section.areas.length}{" "}
+              {section.areas.length === 1 ? "map" : "maps"}
+            </p>
+          </div>
+          <ul
+            className={`mb-10 grid gap-4 lg:mt-4 sm:gap-5 ${
+              section.id === "world" ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+            }`}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            {section.areas.map((area) => (
+              <Plate key={area.slug} area={area} wide={section.id === "world"} />
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <footer className="border-t-2 border-ink pt-4 text-sm text-muted">
+        Map data from Natural Earth, public domain. Regions follow the United Nations geoscheme.
+      </footer>
+    </main>
   );
 }
