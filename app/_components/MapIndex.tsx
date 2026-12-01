@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { AREAS, COUNTRIES, GROUPS, countriesOf, type Area } from "@/lib/countries";
+import { GAMES, GAME_BY_ID, type GameId } from "@/lib/games";
+import BestBadge from "./BestBadge";
+
+/** Bump when the thumbnails are drawn differently, so browsers drop their cached copies. */
+const THUMB_VERSION = 2;
+
+function Plate({ area, game, wide = false }: { area: Area; game: GameId; wide?: boolean }) {
+  const count = countriesOf(area).length;
+  return (
+    <li className="border border-ink">
+      <Link
+        href={`${GAME_BY_ID[game].playPath}/${area.slug}`}
+        className="group flex h-full flex-col focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-ink"
+      >
+        <div className={`overflow-hidden border-b border-ink bg-sea ${wide ? "aspect-[2/1]" : "aspect-[16/10]"}`}>
+          {/* A prerendered SVG that follows the colour scheme; next/image has nothing to optimise here. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/thumb/${area.slug}?v=${THUMB_VERSION}`}
+            alt=""
+            width={320}
+            height={200}
+            loading={wide ? "eager" : "lazy"}
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        </div>
+        <div className="flex-1 px-3 py-2.5 group-hover:bg-ink group-hover:text-paper">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="font-semibold">{area.name}</h3>
+            <span className="shrink-0 text-sm tabular-nums">{count}</span>
+          </div>
+          <p className="text-sm text-muted group-hover:text-paper">{area.blurb}</p>
+          <BestBadge game={game} slug={area.slug} />
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+/** The front page: pick a game, then one of the maps to play it on. */
+export default function MapIndex({ game }: { game: GameId }) {
+  const sections = GROUPS.map((group) => {
+    const areas = AREAS.filter((a) => a.group === group.id);
+    const regions = new Set(areas.flatMap((a) => a.regions));
+    return {
+      ...group,
+      areas,
+      countries: COUNTRIES.filter((c) => regions.has(c.region)).length,
+    };
+  });
+  // The whole world leads; the continents follow.
+  sections.sort((a, b) => Number(b.id === "world") - Number(a.id === "world"));
+
+  return (
+    <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-16 sm:px-8">
+      <header className="grid gap-x-10 gap-y-4 py-8 sm:py-12 lg:grid-cols-[1fr_22rem] lg:items-end">
+        <h1 className="font-stretch-extra-condensed text-7xl font-black leading-[0.85] sm:text-9xl">
+          Country
+          <br />
+          Finder
+        </h1>
+        <p className="max-w-md text-lg leading-snug">
+          {COUNTRIES.length} countries on {AREAS.length} maps, and two ways to learn them. Start
+          with a region of five and work up to the whole world.
+        </p>
+      </header>
+
+      <nav aria-label="Game" className="mb-10 grid border border-ink sm:grid-cols-2">
+        {GAMES.map((g, i) => {
+          const active = g.id === game;
+          return (
+            <Link
+              key={g.id}
+              href={g.indexPath}
+              aria-current={active ? "page" : undefined}
+              className={`px-4 py-3 ${i > 0 ? "border-t border-ink sm:border-l sm:border-t-0" : ""} ${
+                active ? "bg-ink text-paper" : "hover:bg-tint"
+              }`}
+            >
+              <span className="block font-stretch-condensed text-2xl font-extrabold leading-tight">
+                {g.title}
+              </span>
+              <span className="block text-sm">{g.summary}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {sections.map((section) => (
+        <section
+          key={section.id}
+          aria-labelledby={`group-${section.id}`}
+          className="grid border-t-2 border-ink lg:grid-cols-[15rem_1fr]"
+        >
+          <div className="py-4 lg:pr-6">
+            <h2
+              id={`group-${section.id}`}
+              className="font-stretch-condensed text-3xl font-extrabold leading-none"
+            >
+              {section.name}
+            </h2>
+            <p className="mt-1.5 text-sm tabular-nums text-muted">
+              {section.countries} countries, {section.areas.length}{" "}
+              {section.areas.length === 1 ? "map" : "maps"}
+            </p>
+          </div>
+          <ul
+            className={`mb-10 grid gap-4 sm:gap-5 lg:mt-4 ${
+              section.id === "world"
+                ? "max-w-3xl grid-cols-1"
+                : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+            }`}
+          >
+            {section.areas.map((area) => (
+              <Plate key={area.slug} area={area} game={game} wide={section.id === "world"} />
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <footer className="border-t-2 border-ink pt-4 text-sm text-muted">
+        Map data from Natural Earth, public domain. Regions follow the United Nations geoscheme.
+      </footer>
+    </main>
+  );
+}

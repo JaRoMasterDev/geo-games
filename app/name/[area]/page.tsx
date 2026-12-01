@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { AREAS, AREA_BY_SLUG, countriesOf } from "@/lib/countries";
+import GameFrame from "../../_components/GameFrame";
+import NameGame from "./NameGame";
+
+export function generateStaticParams() {
+  return AREAS.map((area) => ({ area: area.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/name/[area]">): Promise<Metadata> {
+  const { area: slug } = await params;
+  const area = AREA_BY_SLUG.get(slug);
+  if (!area) return {};
+  return {
+    title: `${area.name}: name them all`,
+    description: `${area.name}: type the names of all ${countriesOf(area).length} countries and watch them appear on the map.`,
+  };
+}
+
+export default function NamePage({ params }: PageProps<"/name/[area]">) {
+  // The area comes from the URL, so it resolves inside Suspense. That keeps
+  // navigations from the map list instant: the frame shows right away.
+  return (
+    <Suspense fallback={<GameFrame />}>
+      {params.then(({ area }) => (
+        <AreaGame slug={area} />
+      ))}
+    </Suspense>
+  );
+}
+
+function AreaGame({ slug }: { slug: string }) {
+  const area = AREA_BY_SLUG.get(slug);
+  if (!area) notFound();
+  return <NameGame key={area.slug} slug={area.slug} />;
+}

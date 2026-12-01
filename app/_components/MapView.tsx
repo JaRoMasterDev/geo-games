@@ -25,6 +25,8 @@ export type Spot = { x: number; y: number; r: number };
 const MARKER_BELOW_AREA = 60;
 /** Countries drawn smaller than this (px²) get a ring when they are pointed out. */
 const RING_BELOW_AREA = 2600;
+/** Countries drawn smaller than this (px²) are labelled above the shape, not on it. */
+const LABEL_ABOVE_BELOW_AREA = 400;
 const MAX_ZOOM = 16;
 
 type Props = {
@@ -319,7 +321,8 @@ export default function MapView({
             const p = byId.get(label.id);
             if (!p?.anchor) return null;
             // Small shapes get their label above them so it doesn't cover them.
-            const above = p.area * k * k < RING_BELOW_AREA ? Math.max(p.radius * k, 8) + 18 : 0;
+            const above =
+              p.area * k * k < LABEL_ABOVE_BELOW_AREA ? Math.min(p.radius * k, 14) + 16 : 0;
             // Nudge the label sideways if it would run off the edge of the map.
             const half = label.text.length * 3.6 + 8;
             const screenX = view.x + p.anchor[0] * k;
@@ -349,7 +352,7 @@ export default function MapView({
           onClick={() => zoomBy(1.7)}
           disabled={k >= MAX_ZOOM}
           aria-label="Zoom in"
-          className="grid h-11 w-11 place-items-center text-2xl leading-none hover:bg-mark hover:text-mark-ink disabled:text-line disabled:hover:bg-transparent"
+          className="grid h-11 w-11 place-items-center text-2xl leading-none hover:bg-tint disabled:text-line disabled:hover:bg-transparent"
         >
           +
         </button>
@@ -358,7 +361,7 @@ export default function MapView({
           onClick={() => zoomBy(1 / 1.7)}
           disabled={k <= 1}
           aria-label="Zoom out"
-          className="grid h-11 w-11 place-items-center border-t border-ink text-2xl leading-none hover:bg-mark hover:text-mark-ink disabled:text-line disabled:hover:bg-transparent"
+          className="grid h-11 w-11 place-items-center border-t border-ink text-2xl leading-none hover:bg-tint disabled:text-line disabled:hover:bg-transparent"
         >
           −
         </button>
@@ -367,7 +370,7 @@ export default function MapView({
           onClick={resetView}
           disabled={k === 1 && view.x === 0 && view.y === 0}
           aria-label="Reset view"
-          className="grid h-11 w-11 place-items-center border-t border-ink hover:bg-mark hover:text-mark-ink disabled:text-line disabled:hover:bg-transparent"
+          className="grid h-11 w-11 place-items-center border-t border-ink hover:bg-tint disabled:text-line disabled:hover:bg-transparent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
             <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />

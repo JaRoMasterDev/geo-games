@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatTime, saveBest, useBestScores } from "@/lib/best";
 import {
   AREA_BY_SLUG,
@@ -10,21 +10,18 @@ import {
   countriesOf,
   type Country,
 } from "@/lib/countries";
-import { buildShapes, projectShapes, projectionFor, type Shape } from "@/lib/geo";
+import type { Shape } from "@/lib/geo";
 import { MAP_COLORS } from "@/lib/palette";
-import MapView, { type MapLabel, type Spot, type Tier } from "./MapView";
+import MapView, { type MapLabel, type Spot, type Tier } from "../../_components/MapView";
+import {
+  headlineSize,
+  loadShapes,
+  projectArea,
+  swatch,
+  useElementSize,
+} from "../../_components/mapClient";
 
 // ------------------------------------------------------------------ data ---
-
-let shapesPromise: Promise<Shape[]> | undefined;
-
-function loadShapes(): Promise<Shape[]> {
-  shapesPromise ??= import("world-atlas/countries-50m.json").then((m) => buildShapes(m.default));
-  shapesPromise.catch(() => {
-    shapesPromise = undefined;
-  });
-  return shapesPromise;
-}
 
 function shuffled<T>(items: readonly T[]): T[] {
   const out = [...items];
@@ -37,40 +34,11 @@ function shuffled<T>(items: readonly T[]): T[] {
 
 // ------------------------------------------------------------------ quiz ---
 
-/** Strip at the bottom of the map kept free for the floating hint button. */
-const HINT_BAR_HEIGHT = 56;
-
-/**
- * Type size for the question line. On a phone the longest names only fit on
- * one line at a smaller size and a narrower width; from `sm` up there is room.
- */
-function questionSize(name: string): string {
-  if (name.length > 26) return "text-xl font-stretch-extra-condensed sm:text-4xl sm:font-stretch-condensed";
-  if (name.length > 20) return "text-xl font-stretch-condensed sm:text-4xl";
-  if (name.length > 11) return "text-2xl font-stretch-condensed sm:text-4xl";
-  return "text-3xl font-stretch-condensed sm:text-4xl";
-}
-
 const TIER_LABEL: Record<Tier, string> = {
   first: "First try",
   later: "Hints or extra tries",
   missed: "Not guessed",
 };
-
-/** The same marks the map uses, as a CSS background: solid, striped or dotted. */
-function swatch(color: string, tier: Tier): CSSProperties {
-  if (tier === "first") return { background: color };
-  if (tier === "later") {
-    return {
-      background: `repeating-linear-gradient(135deg, ${color} 0 2px, var(--land) 2px 4px)`,
-    };
-  }
-  return {
-    backgroundColor: "var(--land)",
-    backgroundImage: `radial-gradient(${color} 1.1px, transparent 1.5px)`,
-    backgroundSize: "4px 4px",
-  };
-}
 
 /** Wrong guesses allowed before the answer is given away. */
 const MAX_WRONG = 3;
@@ -106,46 +74,6 @@ function newQuiz(ids: string[], full: boolean): Quiz {
 
 type Note = { text: string; tone: "good" | "bad" | "info" };
 
-type Size = { width: number; height: number };
-
-/** Tracks an element's size; later changes are debounced because re-projecting is costly. */
-function useElementSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [size, setSize] = useState<Size | null>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let measured = false;
-    const observer = new ResizeObserver(([entry]) => {
-      const next = {
-        width: Math.round(entry.contentRect.width),
-        height: Math.round(entry.contentRect.height),
-      };
-      // A hidden page reports 0×0; keep the last real size.
-      if (next.width < 50 || next.height < 50) return;
-      clearTimeout(timer);
-      timer = setTimeout(
-        () => {
-          measured = true;
-          setSize((prev) =>
-            prev && prev.width === next.width && prev.height === next.height ? prev : next,
-          );
-        },
-        measured ? 140 : 0,
-      );
-    });
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      clearTimeout(timer);
-    };
-  }, []);
-
-  return [ref, size] as const;
-}
-
 // ------------------------------------------------------------- component ---
 
 export default function Game({ slug }: { slug: string }) {
@@ -167,7 +95,7 @@ export default function Game({ slug }: { slug: string }) {
   const [hovered, setHovered] = useState<Shape | null>(null);
 
   const [boxRef, size] = useElementSize<HTMLDivElement>();
-  const best = useBestScores()[slug];
+  const best = useBestScores("find")[slug];
   const labelTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const flashCount = useRef(0);
 
@@ -189,13 +117,10 @@ export default function Game({ slug }: { slug: string }) {
 
   useEffect(() => () => clearTimeout(labelTimer.current), []);
 
-  const map = useMemo(() => {
-    if (!shapes || !size) return null;
-    const pad = Math.round(Math.min(size.width, size.height) * 0.04);
-    const projection = projectionFor(area, size.width, size.height, pad, HINT_BAR_HEIGHT);
-    const projected = projectShapes(shapes, projection).filter((p) => p.d !== "");
-    return { projected, byId: new Map(projected.map((p) => [p.shape.id, p])) };
-  }, [shapes, size, area]);
+  const map = useMemo(
+    () => (shapes && size ? projectArea(area, shapes, size) : null),
+    [shapes, size, area],
+  );
 
   const colorOf = useMemo(() => {
     const byId = new Map((shapes ?? []).map((s) => [s.id, MAP_COLORS[s.color]]));
@@ -290,7 +215,7 @@ export default function Game({ slug }: { slug: string }) {
           setResetKey((n) => n + 1);
           if (quiz.full) {
             const first = Object.values(results).filter((t) => t === "first").length;
-            setNewBest(saveBest(slug, { first, total: quiz.order.length, ms: elapsed }));
+            setNewBest(saveBest("find", slug, { first, total: quiz.order.length, ms: elapsed }));
           }
         }
         return;
@@ -380,7 +305,7 @@ export default function Game({ slug }: { slug: string }) {
       <header className="flex h-11 shrink-0 items-stretch border-b border-ink text-sm">
         <Link
           href="/"
-          className="flex items-center gap-2 border-r border-ink px-3 font-medium hover:bg-mark hover:text-mark-ink sm:px-4"
+          className="flex items-center gap-2 border-r border-ink px-3 font-medium hover:bg-tint sm:px-4"
         >
           <span aria-hidden="true">←</span>
           <span className="hidden sm:inline">All maps</span>
@@ -400,7 +325,7 @@ export default function Game({ slug }: { slug: string }) {
                 setHovered(null);
               }}
               className={`border-l border-ink px-3 font-medium capitalize sm:px-5 ${
-                mode === m ? "bg-ink text-paper" : "hover:bg-mark hover:text-mark-ink"
+                mode === m ? "bg-ink text-paper" : "hover:bg-tint"
               }`}
             >
               {m}
@@ -413,7 +338,7 @@ export default function Game({ slug }: { slug: string }) {
         <section className="shrink-0 border-b border-ink px-3 pb-2 pt-2 sm:px-4">
           <div className="flex items-end justify-between gap-4">
             <p
-              className={`flex h-9 min-w-0 items-end leading-none sm:h-11 ${questionSize(target?.name ?? "")}`}
+              className={`flex h-9 min-w-0 items-end leading-none sm:h-11 ${headlineSize(target?.name ?? "")}`}
             >
               <span className="truncate pb-0.5">
                 {target ? (
@@ -461,7 +386,7 @@ export default function Game({ slug }: { slug: string }) {
               <span
                 className={
                   note.tone === "good"
-                    ? "bg-mark px-1 text-mark-ink"
+                    ? "bg-ink px-1 text-paper"
                     : note.tone === "bad"
                       ? "font-medium text-bad"
                       : "text-muted"
@@ -477,7 +402,7 @@ export default function Game({ slug }: { slug: string }) {
       ) : (
         <section className="shrink-0 border-b border-ink px-3 pb-2 pt-2 sm:px-4">
           <p
-            className={`flex h-9 items-end leading-none sm:h-11 ${questionSize(exploreName ?? "")}`}
+            className={`flex h-9 items-end leading-none sm:h-11 ${headlineSize(exploreName ?? "")}`}
           >
             <span className="truncate pb-0.5">
               {exploreName ? (
@@ -529,7 +454,7 @@ export default function Game({ slug }: { slug: string }) {
               type="button"
               onClick={giveHint}
               disabled={quiz.hint === 2}
-              className="absolute bottom-0 left-0 flex h-11 items-center gap-3 border-r border-t border-ink bg-paper px-4 text-sm font-semibold hover:bg-mark hover:text-mark-ink disabled:text-muted disabled:hover:bg-paper"
+              className="absolute bottom-0 left-0 flex h-11 items-center gap-3 border-r border-t border-ink bg-paper px-4 text-sm font-semibold hover:bg-tint disabled:text-muted disabled:hover:bg-paper"
             >
               {quiz.hint === 0 ? "Hint" : quiz.hint === 1 ? "Show me" : "Shown on the map"}
               {quiz.hint < 2 && (
@@ -557,7 +482,7 @@ export default function Game({ slug }: { slug: string }) {
             {quiz.full && (newBest || best) && (
               <p className="mt-1 text-sm tabular-nums">
                 {newBest ? (
-                  <span className="bg-mark px-1 text-mark-ink">Your best result on this map.</span>
+                  <span className="bg-ink px-1 text-paper">Your best result on this map.</span>
                 ) : (
                   best && `Your best: ${best.first} of ${best.total} in ${formatTime(best.ms)}.`
                 )}
@@ -593,7 +518,7 @@ export default function Game({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={() => startRound(toReview, false)}
-                  className="h-11 bg-ink px-4 text-left text-paper hover:bg-mark hover:text-mark-ink"
+                  className="h-11 border border-ink bg-ink px-4 text-left text-paper"
                 >
                   Practice {toReview.length === 1 ? "that one" : `those ${toReview.length}`} again
                 </button>
@@ -601,15 +526,21 @@ export default function Game({ slug }: { slug: string }) {
               <button
                 type="button"
                 onClick={() => startRound([...targetIds], true)}
-                className={`h-11 px-4 text-left hover:bg-mark hover:text-mark-ink ${
-                  toReview.length > 0 ? "border border-ink" : "bg-ink text-paper"
+                className={`h-11 border border-ink px-4 text-left ${
+                  toReview.length > 0 ? "hover:bg-tint" : "bg-ink text-paper"
                 }`}
               >
                 Play the whole map again
               </button>
               <Link
+                href={`/name/${slug}`}
+                className="flex h-11 items-center border border-ink px-4 hover:bg-tint"
+              >
+                Name them from memory
+              </Link>
+              <Link
                 href="/"
-                className="flex h-11 items-center border border-ink px-4 hover:bg-mark hover:text-mark-ink"
+                className="flex h-11 items-center border border-ink px-4 hover:bg-tint"
               >
                 Choose another map
               </Link>
@@ -640,7 +571,7 @@ export default function Game({ slug }: { slug: string }) {
                           }}
                           className={`flex w-full items-baseline gap-3 px-3 py-1.5 text-left text-sm ${
                             selectedId === c.id
-                              ? "bg-mark font-semibold text-mark-ink"
+                              ? "bg-ink font-semibold text-paper"
                               : "hover:bg-tint"
                           }`}
                         >

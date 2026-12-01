@@ -1,15 +1,23 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import type { GameId } from "./games";
 
+/**
+ * A result on one map. `first` is what counts as the score: countries found
+ * on the first try in the find game, countries named in the naming game.
+ */
 export type Best = { first: number; total: number; ms: number };
 
-const KEY = "geo-games.country-finder.best.v1";
+const KEYS: Record<GameId, string> = {
+  find: "geo-games.country-finder.best.v1",
+  name: "geo-games.name-them-all.best.v1",
+};
 const EVENT = "geo-games:best";
 
-function read(): string {
+function read(game: GameId): string {
   try {
-    return window.localStorage.getItem(KEY) ?? "";
+    return window.localStorage.getItem(KEYS[game]) ?? "";
   } catch {
     return "";
   }
@@ -34,9 +42,10 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** Best results per area slug, kept in localStorage. Empty during server render. */
-export function useBestScores(): Record<string, Best> {
-  const raw = useSyncExternalStore(subscribe, read, () => "");
+/** Best results of one game per area slug, kept in localStorage. Empty during server render. */
+export function useBestScores(game: GameId): Record<string, Best> {
+  const snapshot = useCallback(() => read(game), [game]);
+  const raw = useSyncExternalStore(subscribe, snapshot, () => "");
   return useMemo(() => parse(raw), [raw]);
 }
 
@@ -46,12 +55,12 @@ export function isBetter(next: Best, prev: Best | undefined): boolean {
 }
 
 /** Stores the result if it beats the previous best. Returns whether it did. */
-export function saveBest(slug: string, result: Best): boolean {
-  const all = parse(read());
+export function saveBest(game: GameId, slug: string, result: Best): boolean {
+  const all = parse(read(game));
   if (!isBetter(result, all[slug])) return false;
   all[slug] = result;
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(all));
+    window.localStorage.setItem(KEYS[game], JSON.stringify(all));
   } catch {
     return false;
   }
