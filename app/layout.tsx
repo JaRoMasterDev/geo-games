@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s · Country Finder",
   },
   description:
-    "Learn all 197 countries on 23 maps: find each one on a blank map, or name them all from memory.",
+    "Learn all 197 countries on 23 maps: find each one on a blank map, name the one that is marked, or name them all from memory.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

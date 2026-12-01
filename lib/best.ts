@@ -4,13 +4,14 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { GameId } from "./games";
 
 /**
- * A result on one map. `first` is what counts as the score: countries found
- * on the first try in the find game, countries named in the naming game.
+ * A result on one map. `first` is what counts as the score: countries got on
+ * the first try in the one-at-a-time games, countries named in "Name them all".
  */
 export type Best = { first: number; total: number; ms: number };
 
 const KEYS: Record<GameId, string> = {
   find: "geo-games.country-finder.best.v1",
+  nameit: "geo-games.name-it.best.v1",
   name: "geo-games.name-them-all.best.v1",
 };
 const EVENT = "geo-games:best";

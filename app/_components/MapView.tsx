@@ -49,6 +49,8 @@ type Props = {
   resetKey: number;
   onPick: (shape: Shape) => void;
   onHover?: (shape: Shape | null) => void;
+  /** Set when countries are not answered by clicking: no hover tint, no hand cursor. */
+  passive?: boolean;
 };
 
 type ShapeLayerProps = Pick<
@@ -130,6 +132,7 @@ export default function MapView({
   resetKey,
   onPick,
   onHover,
+  passive = false,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
@@ -230,11 +233,11 @@ export default function MapView({
     <div className="absolute inset-0">
       <svg
         ref={svgRef}
-        className="map-svg"
+        className={passive ? "map-svg is-passive" : "map-svg"}
         width={width}
         height={height}
         role="img"
-        aria-label="Map. Click a country to answer."
+        aria-label={passive ? "Map" : "Map. Click a country to answer."}
         onClick={handleClick}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}

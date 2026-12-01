@@ -111,9 +111,15 @@ body {
   cursor: pointer;
 }
 @media (hover: hover) {
-  .map-svg .shape.is-target.is-blank:hover {
+  .map-svg:not(.is-passive) .shape.is-target.is-blank:not(.is-selected):hover {
     fill: var(--land-hover);
   }
+}
+/* On maps that are answered by typing, countries do not invite a click. */
+.map-svg.is-passive .shape.is-target,
+.map-svg.is-passive .marker,
+.map-svg.is-passive .marker-hit {
+  cursor: inherit;
 }
 /* Coloured-in countries keep a dark outline in light and dark mode alike. */
 .shape.is-filled,

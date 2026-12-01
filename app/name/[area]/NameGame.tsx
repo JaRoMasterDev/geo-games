@@ -16,6 +16,7 @@ import type { Shape } from "@/lib/geo";
 import { ANY_COUNTRY, nameMatcher } from "@/lib/names";
 import { MAP_COLORS } from "@/lib/palette";
 import MapView, { type MapLabel, type Tier } from "../../_components/MapView";
+import OtherGames from "../../_components/OtherGames";
 import {
   headlineSize,
   loadShapes,
@@ -316,6 +317,7 @@ export default function NameGame({ slug }: { slug: string }) {
               labels={labels}
               resetKey={resetKey}
               onPick={pick}
+              passive
             />
           ) : (
             <div className="absolute inset-0 grid place-items-center text-sm text-muted">
@@ -372,18 +374,7 @@ export default function NameGame({ slug }: { slug: string }) {
                 >
                   Start over
                 </button>
-                <Link
-                  href={`/play/${slug}`}
-                  className="flex h-11 items-center border border-ink px-4 hover:bg-tint"
-                >
-                  Find them on this map
-                </Link>
-                <Link
-                  href="/name"
-                  className="flex h-11 items-center border border-ink px-4 hover:bg-tint"
-                >
-                  Choose another map
-                </Link>
+                <OtherGames game="name" slug={slug} />
               </div>
             </div>
           )}

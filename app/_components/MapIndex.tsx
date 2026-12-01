@@ -63,12 +63,12 @@ export default function MapIndex({ game }: { game: GameId }) {
           Finder
         </h1>
         <p className="max-w-md text-lg leading-snug">
-          {COUNTRIES.length} countries on {AREAS.length} maps, and two ways to learn them. Start
+          {COUNTRIES.length} countries on {AREAS.length} maps, and three ways to learn them. Start
           with a region of five and work up to the whole world.
         </p>
       </header>
 
-      <nav aria-label="Game" className="mb-10 grid border border-ink sm:grid-cols-2">
+      <nav aria-label="Game" className="mb-10 grid border border-ink sm:grid-cols-3">
         {GAMES.map((g, i) => {
           const active = g.id === game;
           return (

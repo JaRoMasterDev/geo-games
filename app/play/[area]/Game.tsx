@@ -17,28 +17,15 @@ import {
   headlineSize,
   loadShapes,
   projectArea,
-  swatch,
+  shuffled,
   useElementSize,
 } from "../../_components/mapClient";
+import ProgressStrip from "../../_components/ProgressStrip";
+import RoundResults from "../../_components/RoundResults";
 
 // ------------------------------------------------------------------ data ---
 
-function shuffled<T>(items: readonly T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
 // ------------------------------------------------------------------ quiz ---
-
-const TIER_LABEL: Record<Tier, string> = {
-  first: "First try",
-  later: "Hints or extra tries",
-  missed: "Not guessed",
-};
 
 /** Wrong guesses allowed before the answer is given away. */
 const MAX_WRONG = 3;
@@ -290,10 +277,6 @@ export default function Game({ slug }: { slug: string }) {
 
   const total = quiz?.order.length ?? countries.length;
   const answered = quiz?.index ?? 0;
-  const firstTry = quiz ? Object.values(quiz.results).filter((t) => t === "first").length : 0;
-  const toReview = quiz
-    ? quiz.order.filter((id) => quiz.results[id] && quiz.results[id] !== "first")
-    : [];
   const selectedCountry = selectedId ? (COUNTRY_BY_ID.get(selectedId) ?? null) : null;
   const selectedShape = selectedId ? (map?.byId.get(selectedId)?.shape ?? null) : null;
 
@@ -362,24 +345,12 @@ export default function Game({ slug }: { slug: string }) {
             </p>
           </div>
 
-          {/* One cell per country, marked the way it was found. */}
-          <ol
-            aria-hidden="true"
-            className={`mt-2 flex h-2 border border-ink ${total <= 60 ? "gap-px bg-ink" : ""}`}
-          >
-            {(quiz?.order ?? []).map((id, i) => {
-              const tier = quiz?.results[id];
-              return (
-                <li
-                  key={id}
-                  className={`flex-1 ${
-                    tier ? "" : i === quiz?.index && !quiz.done ? "bg-ink" : "bg-paper"
-                  }`}
-                  style={tier ? swatch(colorOf(id), tier) : undefined}
-                />
-              );
-            })}
-          </ol>
+          <ProgressStrip
+            order={quiz?.order ?? NO_ORDER}
+            results={quiz?.results ?? NO_TIERS}
+            current={quiz && !quiz.done ? quiz.index : null}
+            colorOf={colorOf}
+          />
 
           <p className="mt-1.5 h-5 truncate text-sm" role="status" aria-live="polite">
             {note ? (
@@ -465,87 +436,20 @@ export default function Game({ slug }: { slug: string }) {
         </div>
 
         {showResults && quiz && (
-          <aside
-            aria-labelledby="results-title"
-            className="max-h-[58%] shrink-0 overflow-y-auto border-t border-ink p-4 lg:max-h-none lg:w-88 lg:border-l lg:border-t-0 lg:p-5"
-          >
-            <h2
-              id="results-title"
-              className="font-stretch-condensed text-4xl font-extrabold leading-none"
-            >
-              {firstTry} of {total} on the first try
-            </h2>
-            <p className="mt-2 text-sm tabular-nums text-muted">
-              {area.name}
-              {!quiz.full && ", practice round"} · {formatTime(elapsed)}
-            </p>
-            {quiz.full && (newBest || best) && (
-              <p className="mt-1 text-sm tabular-nums">
-                {newBest ? (
-                  <span className="bg-ink px-1 text-paper">Your best result on this map.</span>
-                ) : (
-                  best && `Your best: ${best.first} of ${best.total} in ${formatTime(best.ms)}.`
-                )}
-              </p>
-            )}
-
-            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-y border-line py-2 text-sm">
-              {(["first", "later", "missed"] as const).map((tier) => (
-                <li key={tier} className="flex items-center gap-2 tabular-nums">
-                  <span className="h-3 w-3 border border-ink" style={swatch("var(--ink)", tier)} />
-                  {TIER_LABEL[tier]}{" "}
-                  {quiz.order.filter((id) => quiz.results[id] === tier).length}
-                </li>
-              ))}
-            </ul>
-
-            {toReview.length > 0 && (
-              <ul className="mt-3 text-sm">
-                {toReview.map((id) => (
-                  <li key={id} className="flex items-center gap-2 py-0.5">
-                    <span
-                      className="h-3 w-3 shrink-0 border border-ink"
-                      style={swatch(colorOf(id), quiz.results[id])}
-                    />
-                    {COUNTRY_BY_ID.get(id)?.name}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="mt-5 flex flex-col gap-2 text-sm font-semibold">
-              {toReview.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => startRound(toReview, false)}
-                  className="h-11 border border-ink bg-ink px-4 text-left text-paper"
-                >
-                  Practice {toReview.length === 1 ? "that one" : `those ${toReview.length}`} again
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => startRound([...targetIds], true)}
-                className={`h-11 border border-ink px-4 text-left ${
-                  toReview.length > 0 ? "hover:bg-tint" : "bg-ink text-paper"
-                }`}
-              >
-                Play the whole map again
-              </button>
-              <Link
-                href={`/name/${slug}`}
-                className="flex h-11 items-center border border-ink px-4 hover:bg-tint"
-              >
-                Name them from memory
-              </Link>
-              <Link
-                href="/"
-                className="flex h-11 items-center border border-ink px-4 hover:bg-tint"
-              >
-                Choose another map
-              </Link>
-            </div>
-          </aside>
+          <RoundResults
+            game="find"
+            slug={slug}
+            areaName={area.name}
+            order={quiz.order}
+            results={quiz.results}
+            full={quiz.full}
+            elapsed={elapsed}
+            newBest={newBest}
+            best={best}
+            colorOf={colorOf}
+            onPractice={(ids) => startRound(ids, false)}
+            onReplay={() => startRound([...targetIds], true)}
+          />
         )}
 
         {mode === "explore" && (
@@ -593,3 +497,4 @@ export default function Game({ slug }: { slug: string }) {
 }
 
 const NO_TIERS: Readonly<Record<string, Tier>> = {};
+const NO_ORDER: readonly string[] = [];
