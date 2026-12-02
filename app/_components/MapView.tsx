@@ -64,7 +64,9 @@ type ShapeLayerProps = Pick<
 type ShapeState = Omit<ShapeLayerProps, "projected" | "targetIds">;
 
 function stateClass(id: string, { tiers, revealId, selectedId, flash }: ShapeState) {
-  let cls = tiers[id] ? " is-filled" : " is-blank";
+  const tier = tiers[id];
+  // Only a solid fill hides the paper; striped and dotted countries still show it.
+  let cls = tier === "first" ? " is-solid" : tier ? "" : " is-blank";
   if (id === revealId) cls += " is-reveal";
   if (id === selectedId) cls += " is-selected";
   if (flash?.id === id) cls += " is-flash";

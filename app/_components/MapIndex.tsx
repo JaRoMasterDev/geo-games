@@ -5,7 +5,7 @@ import { SOURCE_URL } from "@/lib/site";
 import BestBadge from "./BestBadge";
 
 /** Bump when the thumbnails are drawn differently, so browsers drop their cached copies. */
-const THUMB_VERSION = 2;
+const THUMB_VERSION = 4;
 
 function Plate({ area, game, wide = false }: { area: Area; game: GameId; wide?: boolean }) {
   const count = countriesOf(area).length;
@@ -16,17 +16,26 @@ function Plate({ area, game, wide = false }: { area: Area; game: GameId; wide?: 
         className="group flex h-full flex-col focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-ink"
       >
         <div className={`overflow-hidden border-b border-ink bg-sea ${wide ? "aspect-[2/1]" : "aspect-[16/10]"}`}>
-          {/* A prerendered SVG that follows the colour scheme; next/image has nothing to optimise here. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/thumb/${area.slug}?v=${THUMB_VERSION}`}
-            alt=""
-            width={320}
-            height={200}
-            loading={wide ? "eager" : "lazy"}
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
+          {/*
+            Prerendered SVGs, one per colour scheme, chosen here because Safari
+            ignores a colour-scheme query inside an SVG image. next/image has
+            nothing to optimise in an SVG.
+          */}
+          <picture className="block h-full">
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcSet={`/thumb/${area.slug}/dark?v=${THUMB_VERSION}`}
+            />
+            <img
+              src={`/thumb/${area.slug}/light?v=${THUMB_VERSION}`}
+              alt=""
+              width={320}
+              height={200}
+              loading={wide ? "eager" : "lazy"}
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </picture>
         </div>
         <div className="flex-1 px-3 py-2.5 group-hover:bg-ink group-hover:text-paper">
           <div className="flex items-baseline justify-between gap-3">

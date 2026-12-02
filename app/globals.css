@@ -10,6 +10,9 @@
  */
 
 :root {
+  /* Lets the browser draw its own parts (scroll bars, form controls, the empty page while loading) to match. */
+  color-scheme: light dark;
+
   --paper: #f6f6f2;
   --tint: #e2e2da;
   --ink: #141412;
@@ -121,9 +124,13 @@ body {
 .map-svg.is-passive .marker-hit {
   cursor: inherit;
 }
-/* Coloured-in countries keep a dark outline in light and dark mode alike. */
-.shape.is-filled,
-.marker.is-filled {
+/*
+ * A country coloured in solid keeps a dark outline in light and dark mode
+ * alike. Striped and dotted ones show the land between their marks, so they
+ * keep the outline that reads against it.
+ */
+.shape.is-solid,
+.marker.is-solid {
   stroke: var(--border-filled);
 }
 .shape.is-selected,

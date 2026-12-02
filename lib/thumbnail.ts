@@ -9,8 +9,14 @@ import { MAP_COLORS } from "./palette";
 
 // Neutrals mirror app/globals.css. An SVG shown as an image can't see the
 // page's CSS variables, so the colours are repeated here.
-const LIGHT = { sea: "#e3e9ea", land: "#cfd3ce", ink: "#141412" };
-const DARK = { sea: "#131312", land: "#2a2a27" };
+const NEUTRALS = {
+  light: { sea: "#e3e9ea", land: "#cfd3ce" },
+  dark: { sea: "#131312", land: "#2a2a27" },
+};
+/** Coloured countries are outlined in dark ink in both schemes. */
+const OUTLINE = "#141412";
+
+export type MapScheme = keyof typeof NEUTRALS;
 
 let shapes: Shape[] | undefined;
 
@@ -20,11 +26,12 @@ type Options = {
   /** Space kept free around the area, in px. */
   pad: number;
   /**
-   * "auto" follows the viewer's light or dark colour scheme through a style
-   * sheet. "light" writes the light colours straight onto the shapes, for
-   * renderers that don't read style sheets.
+   * Which neutrals to draw the sea and the other countries in. One picture
+   * can't follow the viewer's colour scheme by itself: Safari ignores
+   * `prefers-color-scheme` inside an SVG shown as an image, so the page picks
+   * between a light and a dark picture instead.
    */
-  scheme: "auto" | "light";
+  scheme: MapScheme;
   /** Points closer together than this (px) are merged; raise it to shrink the file. */
   detail?: number;
 };
@@ -36,14 +43,11 @@ export function mapSvg(area: Area, { width, height, pad, scheme, detail = 0.6 }:
     digits: 1,
     minStep: detail,
   });
+  const neutral = NEUTRALS[scheme];
 
   let land = "";
   let dots = "";
   const byColor = MAP_COLORS.map(() => "");
-  const country = (color: number) =>
-    scheme === "auto"
-      ? `class="t c${color}"`
-      : `fill="${MAP_COLORS[color]}" stroke="${LIGHT.ink}" stroke-width=".35" stroke-linejoin="round"`;
 
   for (const p of projected) {
     if (!p.anchor) continue;
@@ -54,27 +58,17 @@ export function mapSvg(area: Area, { width, height, pad, scheme, detail = 0.6 }:
     byColor[p.shape.color] += p.d;
     // Island nations too small to read at this size get a dot instead.
     if (p.area < 5) {
-      dots += `<circle ${country(p.shape.color)} cx="${p.anchor[0].toFixed(1)}" cy="${p.anchor[1].toFixed(1)}" r="2.4"/>`;
+      dots += `<circle fill="${MAP_COLORS[p.shape.color]}" cx="${p.anchor[0].toFixed(1)}" cy="${p.anchor[1].toFixed(1)}" r="2.4"/>`;
     }
   }
 
-  const style =
-    scheme === "auto"
-      ? `<style>.o{fill:${LIGHT.sea}}.l{fill:${LIGHT.land};stroke:${LIGHT.sea};stroke-width:.4}` +
-        `.t{stroke:${LIGHT.ink};stroke-width:.35;stroke-linejoin:round}` +
-        MAP_COLORS.map((color, i) => `.c${i}{fill:${color}}`).join("") +
-        `@media (prefers-color-scheme:dark){.o{fill:${DARK.sea}}.l{fill:${DARK.land};stroke:${DARK.sea}}}</style>`
-      : "";
-  const sea = scheme === "auto" ? `class="o"` : `fill="${LIGHT.sea}"`;
-  const other =
-    scheme === "auto" ? `class="l"` : `fill="${LIGHT.land}" stroke="${LIGHT.sea}" stroke-width=".4"`;
-
+  // Colours are attributes, not a style sheet, so every renderer draws them.
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
-    style +
-    `<rect ${sea} width="${width}" height="${height}"/>` +
-    `<path ${other} d="${land}"/>` +
-    byColor.map((d, i) => `<path ${country(i)} d="${d}"/>`).join("") +
-    `${dots}</svg>`
+    `<rect fill="${neutral.sea}" width="${width}" height="${height}"/>` +
+    `<path fill="${neutral.land}" stroke="${neutral.sea}" stroke-width=".4" d="${land}"/>` +
+    `<g stroke="${OUTLINE}" stroke-width=".35" stroke-linejoin="round">` +
+    byColor.map((d, i) => `<path fill="${MAP_COLORS[i]}" d="${d}"/>`).join("") +
+    `${dots}</g></svg>`
   );
 }
