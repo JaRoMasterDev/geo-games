@@ -1,9 +1,14 @@
-// The games on offer. All are played on the same set of maps.
+// The games on offer. All are played on the same set of maps: the map games
+// on the map itself, the flag games with the flags of its countries.
 
-export type GameId = "find" | "nameit" | "name";
+export type GameId = "find" | "nameit" | "name" | "flagname" | "flagpick";
+
+/** What a game is played with. */
+export type GameKind = "map" | "flags";
 
 export type GameInfo = {
   id: GameId;
+  kind: GameKind;
   title: string;
   summary: string;
   /** How another game's results panel offers this one for the same map. */
@@ -23,6 +28,7 @@ export type GameInfo = {
 export const GAMES: GameInfo[] = [
   {
     id: "find",
+    kind: "map",
     title: "Find it",
     summary: "You get a name. Click the country on the map.",
     invite: "Find them on this map",
@@ -36,6 +42,7 @@ export const GAMES: GameInfo[] = [
   },
   {
     id: "nameit",
+    kind: "map",
     title: "Name it",
     summary: "One country is highlighted. Type its name.",
     invite: "Name them one at a time",
@@ -50,6 +57,7 @@ export const GAMES: GameInfo[] = [
   },
   {
     id: "name",
+    kind: "map",
     title: "Name them all",
     summary: "Type every country you can think of. Each one appears on the map.",
     invite: "Name them all from memory",
@@ -61,6 +69,36 @@ export const GAMES: GameInfo[] = [
       `${map}: type the names of all ${count} countries from memory and watch them appear on the map. A free geography quiz against the clock.`,
     indexPath: "/name",
     playPath: "/name",
+  },
+  {
+    id: "flagname",
+    kind: "flags",
+    title: "Name the flag",
+    summary: "You see a flag. Type the country, or pick it from four.",
+    invite: "Name their flags",
+    indexTitle: "Name the flag: which country does this flag belong to?",
+    indexDescription:
+      "A free flag quiz: one flag at a time is shown and you type the country it belongs to, with suggestions as you type. An easy mode gives four countries to choose from. Play a single region, a continent or the whole world.",
+    mapTitle: (map, count) => `${map} flag quiz: name the country of ${count} flags`,
+    mapDescription: (map, count) =>
+      `${map}: the flags of its ${count} countries are shown one at a time, and you type the country. A free flag quiz with hints, an easy mode and a practice round.`,
+    indexPath: "/name-flag",
+    playPath: "/name-flag",
+  },
+  {
+    id: "flagpick",
+    kind: "flags",
+    title: "Pick the flag",
+    summary: "You get a name. Pick its flag out of four.",
+    invite: "Pick out their flags",
+    indexTitle: "Pick the flag: which of four flags is the country's?",
+    indexDescription:
+      "A free flag quiz: you get the name of a country and pick its flag out of four. Play a single region, a continent or the whole world.",
+    mapTitle: (map, count) => `${map} flag quiz: pick the flag of ${count} countries`,
+    mapDescription: (map, count) =>
+      `${map}: for each of its ${count} countries, pick the right flag out of four. A free flag quiz with a timer and a practice round for the ones you miss.`,
+    indexPath: "/pick-flag",
+    playPath: "/pick-flag",
   },
 ];
 

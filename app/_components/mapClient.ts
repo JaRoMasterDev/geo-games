@@ -19,14 +19,8 @@ export function loadShapes(): Promise<Shape[]> {
   return shapesPromise;
 }
 
-export function shuffled<T>(items: readonly T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
+// The flag games shuffle too, without a map; the function lives with the rest of lib/.
+export { shuffled } from "@/lib/random";
 
 export type Size = { width: number; height: number };
 

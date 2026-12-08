@@ -1,0 +1,185 @@
+"use client";
+
+import Link from "next/link";
+import { formatTime } from "@/lib/best";
+import { COUNTRY_BY_ID } from "@/lib/countries";
+import { GAME_BY_ID } from "@/lib/games";
+import Flag from "../../_components/Flag";
+import FlagSheet from "../../_components/FlagSheet";
+import { headlineSize } from "../../_components/mapClient";
+import type { Tier } from "../../_components/MapView";
+import ProgressStrip from "../../_components/ProgressStrip";
+import RoundResults from "../../_components/RoundResults";
+import { inkOnly, useFlagRound } from "../../_components/useFlagRound";
+
+const GAME = GAME_BY_ID.flagpick;
+const NO_TIERS: Readonly<Record<string, Tier>> = {};
+const NO_ORDER: readonly string[] = [];
+
+/**
+ * The "Pick the flag" game: one country at a time is named and the player
+ * picks its flag out of four.
+ */
+/**
+ * Type size for "Which flag is …?". The question is five letters longer than
+ * the "Where is …?" that `headlineSize` was made for, so names move up a size
+ * and the very longest get one more step down on a phone.
+ */
+function questionSize(name: string): string {
+  if (name.length > 26) return "text-lg font-stretch-extra-condensed sm:text-4xl sm:font-stretch-condensed";
+  return headlineSize(`${name}     `);
+}
+
+export default function PickFlagGame({ slug }: { slug: string }) {
+  const game = useFlagRound("flagpick", slug);
+  const { area, round, target, options } = game;
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <header className="flex h-11 shrink-0 items-stretch border-b border-ink text-sm">
+        <Link
+          href={GAME.indexPath}
+          className="flex items-center gap-2 border-r border-ink px-3 font-medium hover:bg-tint sm:px-4"
+        >
+          <span aria-hidden="true">←</span>
+          <span className="hidden sm:inline">All maps</span>
+          <span className="sr-only sm:hidden">All maps</span>
+        </Link>
+        <h1 className="flex min-w-0 items-center px-3 font-semibold sm:px-4">
+          <span className="truncate">{area.name}</span>
+        </h1>
+        <p className="ml-auto flex shrink-0 items-center border-l border-ink bg-ink px-3 font-medium text-paper sm:px-5">
+          {GAME.title}
+        </p>
+      </header>
+
+      <section className="shrink-0 border-b border-ink px-3 pb-2 pt-2 sm:px-4">
+        <div className="flex items-end justify-between gap-4">
+          <p
+            className={`flex h-9 min-w-0 items-end leading-none sm:h-11 ${questionSize(target?.name ?? "")}`}
+          >
+            <span className="truncate pb-0.5">
+              {target ? (
+                <>
+                  Which flag is <strong className="font-extrabold">{target.name}</strong>?
+                </>
+              ) : round?.done ? (
+                <strong className="font-extrabold">Round finished</strong>
+              ) : (
+                "Loading the flags"
+              )}
+            </span>
+          </p>
+          <p className="shrink-0 text-right text-sm leading-tight tabular-nums">
+            <span className="block font-semibold">
+              {game.asked} of {game.total}
+            </span>
+            <span className="block text-muted" aria-label="Elapsed time">
+              {formatTime(game.elapsed)}
+            </span>
+          </p>
+        </div>
+
+        <ProgressStrip
+          order={round?.order ?? NO_ORDER}
+          results={round?.results ?? NO_TIERS}
+          current={null}
+          colorOf={inkOnly}
+        />
+
+        <p className="mt-1.5 h-5 truncate text-sm" role="status" aria-live="polite">
+          {game.note ? (
+            <span
+              className={
+                game.note.tone === "good"
+                  ? "bg-ink px-1 text-paper"
+                  : game.note.tone === "bad"
+                    ? "font-medium text-bad"
+                    : "text-muted"
+              }
+            >
+              {game.note.text}
+            </span>
+          ) : (
+            <span className="text-muted">{target ? "Pick its flag." : ""}</span>
+          )}
+        </p>
+      </section>
+
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        {round?.done ? (
+          <>
+            <FlagSheet order={round.order} results={round.results} />
+            <RoundResults
+              game="flagpick"
+              slug={slug}
+              areaName={area.name}
+              order={round.order}
+              results={round.results}
+              full={round.full}
+              elapsed={game.elapsed}
+              newBest={game.newBest}
+              best={game.best}
+              colorOf={inkOnly}
+              onPractice={(ids) => game.start(ids, false)}
+              onReplay={game.replay}
+            />
+          </>
+        ) : (
+          <div className="flag-box flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-sea p-3 sm:p-6">
+            {round && target && options ? (
+              <ol className="flag-four">
+                {options.map((id, i) => {
+                  const country = COUNTRY_BY_ID.get(id);
+                  if (!country) return null;
+                  const tried = round.picked.includes(id);
+                  const marked = round.revealed && id === target.id;
+                  return (
+                    // Keyed by place, so the keyboard focus stays put from one country to the next.
+                    <li key={i} className="min-w-0">
+                      <button
+                        type="button"
+                        // Not `disabled`: a button that disables itself under the finger drops the focus.
+                        aria-disabled={tried || undefined}
+                        onClick={() => {
+                          if (!tried) game.answer(id);
+                        }}
+                        className="group block w-full border border-ink bg-paper text-left focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      >
+                        <Flag
+                          key={id}
+                          country={country}
+                          alt={`Flag ${i + 1}`}
+                          className={`block w-full border-b border-ink ${tried ? "opacity-25" : ""}`}
+                        />
+                        <span
+                          className={`flex h-8 items-center gap-2 px-2 text-sm ${
+                            marked ? "bg-ink text-paper" : tried ? "" : "group-hover:bg-tint"
+                          }`}
+                        >
+                          {/* The flag's alt text already numbers it. */}
+                          <span aria-hidden="true" className="shrink-0 text-xs tabular-nums opacity-60">
+                            {i + 1}
+                          </span>
+                          {tried ? (
+                            <span className="truncate font-medium text-bad" title={country.name}>
+                              {country.name}
+                            </span>
+                          ) : (
+                            marked && <span className="truncate font-semibold">This one. Continue</span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="text-sm text-muted">Loading the flags</p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,7 +1,8 @@
 # Country Finder
 
-Three small games for learning where the countries of the world are. They run
-in the browser on a blank map that gets coloured in as you go.
+Five small games for learning the countries of the world: three on a blank map
+that gets coloured in as you go, and two with their flags. They run in the
+browser.
 
 Play at **https://geo-games.jarne-rolf.de**
 
@@ -9,8 +10,13 @@ Play at **https://geo-games.jarne-rolf.de**
 - **Name it**: one country is shown in black and you type its name.
 - **Name them all**: you type every country you can think of, and each one
   appears on the map.
+- **Name the flag**: you see a flag and type its country, with suggestions as
+  you type. A hint shows four countries to choose from, and in easy mode every
+  flag comes with four.
+- **Pick the flag**: you get a name and pick its flag out of four.
 
-Each game can be played on 23 maps: 18 regions (Central Asia, the Caribbean,
+Each game can be played on 23 maps (the flag games with the flags of a map's
+countries): 18 regions (Central Asia, the Caribbean,
 Western Africa, ...), four whole continents, and the world with all 197
 countries.
 
@@ -25,6 +31,9 @@ countries.
 - Typed names ignore case, accents and punctuation, and common alternatives
   are accepted (USA, Ivory Coast, Czech Republic, St. Lucia, ...).
 - An explore mode to look around a map without being quizzed.
+- Flag questions are scored like map questions: first try, after a hint or
+  extra tries, or not guessed. Flags that look the same (Indonesia and Monaco,
+  Chad and Romania) are never offered together.
 - Best results are kept per game and map in the browser's local storage.
   There are no accounts, and your results never leave your browser.
 - Light and dark colour schemes, and a layout that works on phones.
@@ -73,11 +82,15 @@ Tailwind CSS. Maps are drawn as SVG with [d3-geo](https://d3js.org/d3-geo) and
 | `lib/names.ts`       | Matching typed names, including alternative names                 |
 | `lib/palette.ts`     | The six map colours                                               |
 | `lib/games.ts`       | The list of games                                                 |
+| `lib/flags.ts`       | Flag addresses, look-alike flags and the four options of a question |
 | `lib/site.ts`        | Site name, address and page metadata                              |
 | `app/_components/`   | The map view and the pieces the games share                       |
 | `app/play/`          | Find it                                                           |
 | `app/name-it/`       | Name it                                                           |
 | `app/name/`          | Name them all                                                     |
+| `app/name-flag/`     | Name the flag                                                     |
+| `app/pick-flag/`     | Pick the flag                                                     |
+| `app/flag/`          | The flag images, prerendered from the flag-icons package          |
 | `app/thumb/`         | The small map images on the front page, prerendered as SVG        |
 
 `AGENTS.md` is written by Next.js for coding agents and is kept in the repo
@@ -97,6 +110,9 @@ nor the borders are a statement on any territorial dispute.
   domain, in the 1:50m edition packaged as
   [world-atlas](https://github.com/topojson/world-atlas) (ISC). Tuvalu is too
   small to appear at that scale and is drawn as a marker.
+- Flags: [flag-icons](https://github.com/lipis/flag-icons) (MIT), which draws
+  every flag in a 4:3 box. Flags that are not 4:3 in reality (Switzerland,
+  Nepal, Qatar, ...) are therefore not shown in their true proportions.
 - Map colours: the "light" qualitative scheme by
   [Paul Tol](https://personal.sron.nl/~pault/), chosen because it stays
   distinguishable for colour-blind readers.

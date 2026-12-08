@@ -64,7 +64,7 @@
 }
 
 /* Tailwind leaves buttons with the arrow cursor; anything that can be pressed gets the hand. */
-button:not(:disabled),
+button:not(:disabled):not([aria-disabled="true"]),
 [role="button"]:not([aria-disabled="true"]) {
   cursor: pointer;
 }
@@ -212,5 +212,51 @@ body {
   .marker.is-reveal {
     animation: none;
     fill: var(--ink);
+  }
+}
+
+/* --------------------------------------------------------------- Flags --- */
+
+/*
+ * A flag takes whatever room its box has, in both directions, and keeps its
+ * 4:3 shape. The box is measured, so the sizes below are in its own units.
+ */
+.flag-box {
+  container-type: size;
+}
+/* One flag: the question in "Name the flag". */
+.flag-one {
+  width: min(100cqw, 100cqh * 4 / 3, 40rem);
+}
+/* Four flags, two by two, each with a caption bar of 2rem under it. */
+.flag-four {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(100cqw, (100cqh - 4.5rem) * 4 / 3, 44rem);
+  min-width: min(100cqw, 16rem);
+}
+/*
+ * A phone on its side has the width and not the height: the four flags go in
+ * one row, and in "Name the flag" the options go beside the flag instead of
+ * under it.
+ */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .flag-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(100cqw, (100cqh - 2.25rem) * 16 / 3);
+  }
+  .flag-stage {
+    flex-direction: row;
+    align-items: center;
+  }
+  .flag-stage > .flag-box {
+    align-self: stretch;
+  }
+  .flag-stage > .flag-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 58%;
+    margin: 0;
+    padding: 0.75rem 0.75rem 0.75rem 0;
   }
 }

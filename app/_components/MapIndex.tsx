@@ -1,8 +1,14 @@
 import Link from "next/link";
 import { AREAS, COUNTRIES, GROUPS, countriesOf, type Area } from "@/lib/countries";
-import { GAMES, GAME_BY_ID, type GameId } from "@/lib/games";
+import { GAMES, GAME_BY_ID, type GameId, type GameKind } from "@/lib/games";
 import { SOURCE_URL } from "@/lib/site";
 import BestBadge from "./BestBadge";
+
+/** The two kinds of game, as the menu groups them. */
+const GAME_GROUPS: { kind: GameKind; name: string; note: string }[] = [
+  { kind: "map", name: "Map games", note: "Played on a blank map." },
+  { kind: "flags", name: "Flag games", note: "Played with the countries’ flags." },
+];
 
 /** Bump when the thumbnails are drawn differently, so browsers drop their cached copies. */
 const THUMB_VERSION = 4;
@@ -73,30 +79,54 @@ export default function MapIndex({ game }: { game: GameId }) {
           Finder
         </h1>
         <p className="max-w-md text-lg leading-snug">
-          {COUNTRIES.length} countries on {AREAS.length} maps, and three ways to learn them. Start
-          with a region of five and work up to the whole world.
+          {COUNTRIES.length} countries on {AREAS.length} maps, and five ways to learn them: three
+          on the map and two with their flags. Start with a region of five and work up to the
+          whole world.
         </p>
       </header>
 
-      <nav aria-label="Game" className="mb-10 grid border border-ink sm:grid-cols-3">
-        {GAMES.map((g, i) => {
-          const active = g.id === game;
-          return (
-            <Link
-              key={g.id}
-              href={g.indexPath}
-              aria-current={active ? "page" : undefined}
-              className={`px-4 py-3 ${i > 0 ? "border-t border-ink sm:border-l sm:border-t-0" : ""} ${
-                active ? "bg-ink text-paper" : "hover:bg-tint"
+      {/*
+        The games in two groups, map games and flag games, each under its own
+        heading. Side by side on a wide screen, in the proportion of three
+        games to two.
+      */}
+      <nav aria-label="Game" className="mb-10 grid gap-x-8 gap-y-6 lg:grid-cols-5">
+        {GAME_GROUPS.map((group) => (
+          <div
+            key={group.kind}
+            // A column, so both groups' boxes end on the same line when they sit side by side.
+            className={`flex flex-col ${group.kind === "map" ? "lg:col-span-3" : "lg:col-span-2"}`}
+          >
+            <h2 className="flex flex-wrap items-baseline gap-x-3 border-t-2 border-ink pb-2 pt-2">
+              <span className="font-stretch-condensed text-2xl font-extrabold leading-none">
+                {group.name}
+              </span>
+              <span className="text-sm text-muted">{group.note}</span>
+            </h2>
+            <div
+              className={`grid flex-1 gap-px border border-ink bg-ink ${
+                group.kind === "map" ? "sm:grid-cols-3" : "sm:grid-cols-2"
               }`}
             >
-              <span className="block font-stretch-condensed text-2xl font-extrabold leading-tight">
-                {g.title}
-              </span>
-              <span className="block text-sm">{g.summary}</span>
-            </Link>
-          );
-        })}
+              {GAMES.filter((g) => g.kind === group.kind).map((g) => {
+                const active = g.id === game;
+                return (
+                  <Link
+                    key={g.id}
+                    href={g.indexPath}
+                    aria-current={active ? "page" : undefined}
+                    className={`px-4 py-3 ${active ? "bg-ink text-paper" : "bg-paper hover:bg-tint"}`}
+                  >
+                    <span className="block font-stretch-condensed text-2xl font-extrabold leading-tight">
+                      {g.title}
+                    </span>
+                    <span className="block text-sm">{g.summary}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {sections.map((section) => (
@@ -132,7 +162,8 @@ export default function MapIndex({ game }: { game: GameId }) {
       ))}
 
       <footer className="border-t-2 border-ink pt-4 text-sm text-muted">
-        Map data from Natural Earth, public domain. Regions follow the United Nations geoscheme.
+        Map data from Natural Earth, public domain. Flags from flag-icons, MIT license. Regions
+        follow the United Nations geoscheme.
         Free software under the AGPL 3.0;{" "}
         <a href={SOURCE_URL} className="text-ink underline underline-offset-2 hover:no-underline">
           source code on GitHub

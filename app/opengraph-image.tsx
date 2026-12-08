@@ -47,7 +47,7 @@ export default function OpenGraphImage() {
             {SITE_NAME}
           </div>
           <div style={{ fontSize: 33, marginTop: 16 }}>
-            Three map games for learning where the countries of the world are.
+            Map and flag games for learning the countries of the world.
           </div>
         </div>
         <img

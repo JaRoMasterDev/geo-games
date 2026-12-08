@@ -9,14 +9,23 @@ import type { GameId } from "./games";
  */
 export type Best = { first: number; total: number; ms: number };
 
-const KEYS: Record<GameId, string> = {
+/**
+ * Where a result is kept: one store per game, and one more for "Name the
+ * flag" played in easy mode, so an easy result never replaces a typed one.
+ */
+export type BestStore = GameId | "flagname-easy";
+
+const KEYS: Record<BestStore, string> = {
   find: "geo-games.country-finder.best.v1",
   nameit: "geo-games.name-it.best.v1",
   name: "geo-games.name-them-all.best.v1",
+  flagname: "geo-games.name-the-flag.best.v1",
+  flagpick: "geo-games.pick-the-flag.best.v1",
+  "flagname-easy": "geo-games.name-the-flag.easy.best.v1",
 };
 const EVENT = "geo-games:best";
 
-function read(game: GameId): string {
+function read(game: BestStore): string {
   try {
     return window.localStorage.getItem(KEYS[game]) ?? "";
   } catch {
@@ -44,7 +53,7 @@ function subscribe(onChange: () => void) {
 }
 
 /** Best results of one game per area slug, kept in localStorage. Empty during server render. */
-export function useBestScores(game: GameId): Record<string, Best> {
+export function useBestScores(game: BestStore): Record<string, Best> {
   const snapshot = useCallback(() => read(game), [game]);
   const raw = useSyncExternalStore(subscribe, snapshot, () => "");
   return useMemo(() => parse(raw), [raw]);
@@ -56,7 +65,7 @@ export function isBetter(next: Best, prev: Best | undefined): boolean {
 }
 
 /** Stores the result if it beats the previous best. Returns whether it did. */
-export function saveBest(game: GameId, slug: string, result: Best): boolean {
+export function saveBest(game: BestStore, slug: string, result: Best): boolean {
   const all = parse(read(game));
   if (!isBetter(result, all[slug])) return false;
   all[slug] = result;
