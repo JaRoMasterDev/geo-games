@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AREAS, AREA_BY_SLUG, countriesOf } from "@/lib/countries";
 import { GAME_BY_ID } from "@/lib/games";
-import { pageMetadata } from "@/lib/site";
+import { mapShareImage, pageMetadata } from "@/lib/site";
 import GameFrame from "../../_components/GameFrame";
 import PickFlagGame from "./PickFlagGame";
 
@@ -23,6 +23,7 @@ export async function generateMetadata({
     path: `${game.playPath}/${area.slug}`,
     title: game.mapTitle(area.name, count),
     description: game.mapDescription(area.name, count),
+    image: mapShareImage(game, area),
   });
 }
 

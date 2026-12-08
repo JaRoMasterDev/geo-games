@@ -1,7 +1,14 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
-import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import {
+  SHARE_IMAGE,
+  SITE_DESCRIPTION,
+  SITE_LOCALE,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/site";
 import "./globals.css";
 
 // One family for everything. Its width axis gives the condensed headlines and
@@ -21,12 +28,15 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
-    locale: "en",
+    locale: SITE_LOCALE,
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     images: [SHARE_IMAGE],
   },
+  // Title, description and picture of the card are taken from `openGraph`.
   twitter: { card: "summary_large_image" },
+  // The name under the icon when the site is added to an iPhone's home screen.
+  appleWebApp: { title: SITE_NAME },
 };
 
 // The browser's own chrome takes the colour of the paper.

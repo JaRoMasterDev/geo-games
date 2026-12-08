@@ -19,6 +19,8 @@ export type GameInfo = {
   /** Search title and description of the game on one map with `count` countries. */
   mapTitle: (map: string, count: number) => string;
   mapDescription: (map: string, count: number) => string;
+  /** The line under the map's name on the picture shown when the game on one map is shared. */
+  shareLine: (count: number) => string;
   /** Page listing the maps for this game. */
   indexPath: string;
   /** Path prefix of a single map: `${playPath}/${area.slug}`. */
@@ -37,6 +39,7 @@ export const GAMES: GameInfo[] = [
     mapTitle: (map, count) => `${map} map quiz: find the ${count} countries`,
     mapDescription: (map, count) =>
       `${map}: find all ${count} countries on a blank map. A free geography quiz with hints, a timer and a practice round for the ones you miss.`,
+    shareLine: (count) => `Find it: click each of the ${count} countries on a blank map.`,
     indexPath: "/",
     playPath: "/play",
   },
@@ -52,6 +55,7 @@ export const GAMES: GameInfo[] = [
     mapTitle: (map) => `${map} map quiz: name the marked country`,
     mapDescription: (map, count) =>
       `${map}: one of its ${count} countries is marked on the map at a time, and you type its name. A free geography quiz with hints and a practice round.`,
+    shareLine: (count) => `Name it: one of the ${count} countries is marked, and you type its name.`,
     indexPath: "/name-it",
     playPath: "/name-it",
   },
@@ -67,6 +71,7 @@ export const GAMES: GameInfo[] = [
     mapTitle: (map, count) => `${map} quiz: name all ${count} countries`,
     mapDescription: (map, count) =>
       `${map}: type the names of all ${count} countries from memory and watch them appear on the map. A free geography quiz against the clock.`,
+    shareLine: (count) => `Name them all: type all ${count} countries from memory.`,
     indexPath: "/name",
     playPath: "/name",
   },
@@ -82,6 +87,7 @@ export const GAMES: GameInfo[] = [
     mapTitle: (map, count) => `${map} flag quiz: name the country of ${count} flags`,
     mapDescription: (map, count) =>
       `${map}: the flags of its ${count} countries are shown one at a time, and you type the country. A free flag quiz with hints, an easy mode and a practice round.`,
+    shareLine: (count) => `Name the flag: ${count} flags, and you type the country of each.`,
     indexPath: "/name-flag",
     playPath: "/name-flag",
   },
@@ -97,6 +103,7 @@ export const GAMES: GameInfo[] = [
     mapTitle: (map, count) => `${map} flag quiz: pick the flag of ${count} countries`,
     mapDescription: (map, count) =>
       `${map}: for each of its ${count} countries, pick the right flag out of four. A free flag quiz with a timer and a practice round for the ones you miss.`,
+    shareLine: (count) => `Pick the flag: ${count} countries, and four flags to choose from.`,
     indexPath: "/pick-flag",
     playPath: "/pick-flag",
   },

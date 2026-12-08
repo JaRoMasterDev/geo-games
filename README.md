@@ -84,6 +84,7 @@ Tailwind CSS. Maps are drawn as SVG with [d3-geo](https://d3js.org/d3-geo) and
 | `lib/games.ts`       | The list of games                                                 |
 | `lib/flags.ts`       | Flag addresses, look-alike flags and the four options of a question |
 | `lib/site.ts`        | Site name, address and page metadata                              |
+| `lib/shareImage.tsx` | Draws the pictures shown when a link is shared                    |
 | `app/_components/`   | The map view and the pieces the games share                       |
 | `app/play/`          | Find it                                                           |
 | `app/name-it/`       | Name it                                                           |
@@ -92,6 +93,7 @@ Tailwind CSS. Maps are drawn as SVG with [d3-geo](https://d3js.org/d3-geo) and
 | `app/pick-flag/`     | Pick the flag                                                     |
 | `app/flag/`          | The flag images, prerendered from the flag-icons package          |
 | `app/thumb/`         | The small map images on the front page, prerendered as SVG        |
+| `app/share/`         | The picture shown when a game on one map is shared                |
 
 `AGENTS.md` is written by Next.js for coding agents and is kept in the repo
 because `next dev` re-creates it.
