@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { AREAS, COUNTRIES, GROUPS, countriesOf, type Area } from "@/lib/countries";
+import { hasDisplay } from "@/lib/display";
 import { GAMES, GAME_BY_ID, type GameId, type GameKind } from "@/lib/games";
 import { SOURCE_URL } from "@/lib/site";
 import BestBadge from "./BestBadge";
+import DisplaySetting from "./DisplaySetting";
 
 /** The three kinds of game, as the menu groups them. */
 const GAME_GROUPS: { kind: GameKind; name: string; note: string }[] = [
@@ -91,7 +93,7 @@ export default function MapIndex({ game }: { game: GameId }) {
         screen the three map games run across the page, and the flag games and
         the shape games, two each, sit side by side under them.
       */}
-      <nav aria-label="Game" className="mb-10 grid gap-x-8 gap-y-6 lg:grid-cols-2">
+      <nav aria-label="Game" className="mb-4 grid gap-x-8 gap-y-6 lg:grid-cols-2">
         {GAME_GROUPS.map((group) => (
           <div
             key={group.kind}
@@ -129,6 +131,8 @@ export default function MapIndex({ game }: { game: GameId }) {
           </div>
         ))}
       </nav>
+
+      <DisplaySetting disabled={!hasDisplay(game)} />
 
       {sections.map((section) => (
         <section

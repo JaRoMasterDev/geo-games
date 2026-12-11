@@ -265,6 +265,63 @@ body {
   }
 }
 /*
+ * The flag a question shows its country by, in "Find it" and "Pick the
+ * shape" (lib/display.ts): `ask` is the question's section, `ask-flag` the
+ * flag and `ask-line` the headline. On an upright phone or tablet the flag
+ * has a line to itself above the headline, which needs the whole width for
+ * the long names.
+ */
+.ask-flag {
+  aspect-ratio: 4 / 3;
+  width: 4.75rem;
+  margin-bottom: 0.5rem;
+}
+@media (min-width: 40rem) {
+  .ask-flag {
+    width: 6rem;
+  }
+}
+/*
+ * Where there is width to spare, or no height, the flag stands to the left
+ * of the section's three lines and is as high as they are together, so the
+ * map or the pictures lose no height to it.
+ */
+@media (min-width: 64rem), (orientation: landscape) and (max-height: 30rem) {
+  .ask {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+  .ask > * {
+    min-width: 0;
+  }
+  .ask > .ask-flag {
+    grid-row: 1 / span 3;
+    align-self: center;
+    /*
+     * The three lines are 78px high together, and 86px from 40rem up. The
+     * frame is three quarters as high as the flag in it is wide, and the
+     * border comes on top: 77px at this width, 86px at the one below.
+     */
+    width: 6.375rem;
+    margin-bottom: 0;
+  }
+}
+@media (min-width: 64rem), (min-width: 40rem) and (orientation: landscape) and (max-height: 30rem) {
+  .ask > .ask-flag {
+    width: 7.125rem;
+  }
+}
+/*
+ * A phone on its side is not as wide as that. There every headline beside a
+ * flag is set smaller, at the one size at which the long names fit.
+ */
+@media (min-width: 40rem) and (max-width: 63.99rem) and (orientation: landscape) and (max-height: 30rem) {
+  .ask > * > .ask-line {
+    font-size: 1.375rem;
+  }
+}
+/*
  * An outline is a picture in the light scheme's ink on nothing: shown as an
  * image it cannot see the variables above. In the dark scheme it is turned
  * over instead, which lands within a shade of that scheme's ink. Whatever

@@ -13,6 +13,11 @@ type Props = {
   className?: string;
   /** For pictures further down a long sheet. */
   lazy?: boolean;
+  /**
+   * Called when the picture cannot be shown. Its box then stays empty instead
+   * of saying so: whoever asks has something else to show.
+   */
+  onFail?: () => void;
 };
 
 /**
@@ -20,7 +25,14 @@ type Props = {
  * id where the country changes, so the last picture never lingers under a new
  * question.
  */
-export default function Picture({ kind, country, alt, className = "", lazy = false }: Props) {
+export default function Picture({
+  kind,
+  country,
+  alt,
+  className = "",
+  lazy = false,
+  onFail,
+}: Props) {
   const { noun, url, width, height, inked } = PICTURES[kind];
   const [failures, setFailures] = useState(0);
 
@@ -30,12 +42,14 @@ export default function Picture({ kind, country, alt, className = "", lazy = fal
     // picture also sits inside buttons.
     <span className={`block bg-paper ${className}`}>
       {failures > 1 ? (
-        <span
-          className="grid place-items-center p-2 text-center text-xs text-muted"
-          style={{ aspectRatio: `${width} / ${height}` }}
-        >
-          This {noun} did not load. Reload the page to try again.
-        </span>
+        !onFail && (
+          <span
+            className="grid place-items-center p-2 text-center text-xs text-muted"
+            style={{ aspectRatio: `${width} / ${height}` }}
+          >
+            This {noun} did not load. Reload the page to try again.
+          </span>
+        )
       ) : (
         // An SVG has nothing for next/image to optimise.
         // eslint-disable-next-line @next/next/no-img-element
@@ -48,7 +62,10 @@ export default function Picture({ kind, country, alt, className = "", lazy = fal
           draggable={false}
           loading={lazy ? "lazy" : "eager"}
           decoding="async"
-          onError={() => setFailures((n) => n + 1)}
+          onError={() => {
+            if (failures === 1) onFail?.();
+            setFailures((n) => n + 1);
+          }}
           className={`pointer-events-none block h-auto w-full select-none ${inked ? "pic-ink" : ""}`}
         />
       )}

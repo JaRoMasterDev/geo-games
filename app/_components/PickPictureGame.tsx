@@ -5,12 +5,14 @@ import { formatTime } from "@/lib/best";
 import { COUNTRY_BY_ID } from "@/lib/countries";
 import { GAME_BY_ID } from "@/lib/games";
 import { PICTURES, type PictureKind } from "@/lib/pictures";
+import AskedFlag from "./AskedFlag";
 import { headlineSize, picRatio } from "./mapClient";
 import type { Tier } from "./MapView";
 import Picture from "./Picture";
 import PictureSheet from "./PictureSheet";
 import ProgressStrip from "./ProgressStrip";
 import RoundResults from "./RoundResults";
+import { useAsked } from "./useAsked";
 import { inkOnly, usePictureRound } from "./usePictureRound";
 
 const NO_TIERS: Readonly<Record<string, Tier>> = {};
@@ -43,6 +45,9 @@ export default function PickPictureGame({ slug, kind }: { slug: string; kind: Pi
   const { noun } = set;
   const GAME = GAME_BY_ID[set.games.pick];
   const loading = `Loading the ${set.plural}`;
+  const ask = useAsked(GAME.id, game.countries, round?.order, round?.index ?? 0);
+  /** What the question calls the country: its name, unless the flag is to be enough. */
+  const subject = ask.named ? (target?.name ?? "") : "this country";
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
@@ -63,15 +68,19 @@ export default function PickPictureGame({ slug, kind }: { slug: string; kind: Pi
         </p>
       </header>
 
-      <section className="shrink-0 border-b border-ink px-3 pb-2 pt-2 sm:px-4">
+      <section
+        className={`shrink-0 border-b border-ink px-3 pb-2 pt-2 sm:px-4 ${ask.flag ? "ask" : ""}`}
+      >
+        {ask.flag && <AskedFlag country={target} named={ask.named} onFail={ask.onFlagFail} />}
         <div className="flex items-end justify-between gap-4">
           <p
-            className={`flex h-9 min-w-0 items-end leading-none sm:h-11 ${questionSize(target?.name ?? "", noun)}`}
+            className={`ask-line flex h-9 min-w-0 items-end leading-none sm:h-11 ${questionSize(subject, noun)}`}
           >
             <span className="truncate pb-0.5">
               {target ? (
                 <>
-                  Which {noun} is <strong className="font-extrabold">{target.name}</strong>?
+                  Which {noun} is{" "}
+                  {ask.named ? <strong className="font-extrabold">{subject}</strong> : subject}?
                 </>
               ) : round?.done ? (
                 <strong className="font-extrabold">Round finished</strong>

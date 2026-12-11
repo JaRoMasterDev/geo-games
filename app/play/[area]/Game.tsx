@@ -12,6 +12,7 @@ import {
 } from "@/lib/countries";
 import type { Shape } from "@/lib/geo";
 import { MAP_COLORS } from "@/lib/palette";
+import AskedFlag from "../../_components/AskedFlag";
 import MapView, { type MapLabel, type Spot, type Tier } from "../../_components/MapView";
 import {
   headlineSize,
@@ -22,6 +23,7 @@ import {
 } from "../../_components/mapClient";
 import ProgressStrip from "../../_components/ProgressStrip";
 import RoundResults from "../../_components/RoundResults";
+import { useAsked } from "../../_components/useAsked";
 
 // ------------------------------------------------------------------ data ---
 
@@ -124,6 +126,7 @@ export default function Game({ slug }: { slug: string }) {
   const target: Country | null =
     quiz && !quiz.done ? (COUNTRY_BY_ID.get(quiz.order[quiz.index]) ?? null) : null;
   const playing = mode === "quiz" && !!map && !!target;
+  const ask = useAsked("find", countries, quiz?.order, quiz?.index ?? 0);
 
   // The clock only runs while a question is on screen.
   useEffect(() => {
@@ -282,6 +285,8 @@ export default function Game({ slug }: { slug: string }) {
 
   const showResults = mode === "quiz" && !!quiz?.done;
   const exploreName = selectedShape?.name ?? hovered?.name ?? null;
+  /** What the question calls the country: its name, unless the flag is to be enough. */
+  const subject = ask.named ? (target?.name ?? "") : "this country";
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
@@ -318,15 +323,21 @@ export default function Game({ slug }: { slug: string }) {
       </header>
 
       {mode === "quiz" ? (
-        <section className="shrink-0 border-b border-ink px-3 pb-2 pt-2 sm:px-4">
+        <section
+          className={`shrink-0 border-b border-ink px-3 pb-2 pt-2 sm:px-4 ${ask.flag ? "ask" : ""}`}
+        >
+          {ask.flag && (
+            <AskedFlag country={target} named={ask.named} onFail={ask.onFlagFail} />
+          )}
           <div className="flex items-end justify-between gap-4">
             <p
-              className={`flex h-9 min-w-0 items-end leading-none sm:h-11 ${headlineSize(target?.name ?? "")}`}
+              className={`ask-line flex h-9 min-w-0 items-end leading-none sm:h-11 ${headlineSize(subject)}`}
             >
               <span className="truncate pb-0.5">
                 {target ? (
                   <>
-                    Where is <strong className="font-extrabold">{target.name}</strong>?
+                    Where is{" "}
+                    {ask.named ? <strong className="font-extrabold">{subject}</strong> : subject}?
                   </>
                 ) : quiz?.done ? (
                   <strong className="font-extrabold">Round finished</strong>

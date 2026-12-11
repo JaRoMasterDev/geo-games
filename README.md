@@ -6,7 +6,8 @@ shapes. They run in the browser.
 
 Play at **https://geo-games.jarne-rolf.de**
 
-- **Find it**: you get a name and click the country on the map.
+- **Find it**: you get a name, or a flag if you choose, and click the country
+  on the map.
 - **Name it**: one country is shown in black and you type its name.
 - **Name them all**: you type every country you can think of, and each one
   appears on the map.
@@ -16,7 +17,8 @@ Play at **https://geo-games.jarne-rolf.de**
 - **Pick the flag**: you get a name and pick its flag out of four.
 - **Name the shape**: you see the outline of a country and type its name. It
   works like Name the flag, with the same hint and the same easy mode.
-- **Pick the shape**: you get a name and pick its outline out of four.
+- **Pick the shape**: you get a name, or a flag if you choose, and pick its
+  outline out of four.
 
 Each game can be played on 23 maps (the flag and shape games with the flags
 and outlines of a map's countries): 18 regions (Central Asia, the Caribbean,
@@ -34,6 +36,10 @@ countries.
 - Typed names ignore case, accents and punctuation, and common alternatives
   are accepted (USA, Ivory Coast, Czech Republic, St. Lucia, ...).
 - An explore mode to look around a map without being quizzed.
+- Find it and Pick the shape can ask for a country by its name, by its name
+  and flag, or by its flag alone. The choice is made on the map list, holds
+  for both games and is remembered in the browser. Best results do not
+  depend on it. Where two flags on a map look the same, the name is shown too.
 - Flag and shape questions are scored like map questions: first try, after a
   hint or extra tries, or not guessed. Flags that look the same (Indonesia and
   Monaco, Chad and Romania) are never offered together.

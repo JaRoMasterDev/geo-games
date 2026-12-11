@@ -40,7 +40,7 @@ export const GAMES: GameInfo[] = [
     id: "find",
     kind: "map",
     title: "Find it",
-    summary: "You get a name. Click the country on the map.",
+    summary: "You get a name or a flag. Click the country on the map.",
     invite: "Find them on this map",
     indexTitle: "",
     indexDescription: "",
@@ -135,7 +135,7 @@ export const GAMES: GameInfo[] = [
     id: "shapepick",
     kind: "shapes",
     title: "Pick the shape",
-    summary: "You get a name. Pick its outline out of four.",
+    summary: "You get a name or a flag. Pick its outline out of four.",
     invite: "Pick out their shapes",
     indexTitle: "Pick the shape: which of four outlines is the country's?",
     indexDescription:
