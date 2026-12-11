@@ -19,7 +19,7 @@ export function loadShapes(): Promise<Shape[]> {
   return shapesPromise;
 }
 
-// The flag games shuffle too, without a map; the function lives with the rest of lib/.
+// The picture games shuffle too, without a map; the function lives with the rest of lib/.
 export { shuffled } from "@/lib/random";
 
 export type Size = { width: number; height: number };
@@ -102,4 +102,12 @@ export function headlineSize(text: string): string {
   if (text.length > 20) return "text-xl font-stretch-condensed sm:text-4xl";
   if (text.length > 11) return "text-2xl font-stretch-condensed sm:text-4xl";
   return "text-3xl font-stretch-condensed sm:text-4xl";
+}
+
+/**
+ * Tells a `pic-box` the proportions of the pictures in it, width over height.
+ * The `pic-one` and `pic-four` rules in globals.css size the pictures by it.
+ */
+export function picRatio({ width, height }: { width: number; height: number }): CSSProperties {
+  return { "--pic-ratio": width / height } as CSSProperties;
 }

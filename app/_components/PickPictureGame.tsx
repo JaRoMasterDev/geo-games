@@ -4,35 +4,45 @@ import Link from "next/link";
 import { formatTime } from "@/lib/best";
 import { COUNTRY_BY_ID } from "@/lib/countries";
 import { GAME_BY_ID } from "@/lib/games";
-import Flag from "../../_components/Flag";
-import FlagSheet from "../../_components/FlagSheet";
-import { headlineSize } from "../../_components/mapClient";
-import type { Tier } from "../../_components/MapView";
-import ProgressStrip from "../../_components/ProgressStrip";
-import RoundResults from "../../_components/RoundResults";
-import { inkOnly, useFlagRound } from "../../_components/useFlagRound";
+import { PICTURES, type PictureKind } from "@/lib/pictures";
+import { headlineSize, picRatio } from "./mapClient";
+import type { Tier } from "./MapView";
+import Picture from "./Picture";
+import PictureSheet from "./PictureSheet";
+import ProgressStrip from "./ProgressStrip";
+import RoundResults from "./RoundResults";
+import { inkOnly, usePictureRound } from "./usePictureRound";
 
-const GAME = GAME_BY_ID.flagpick;
 const NO_TIERS: Readonly<Record<string, Tier>> = {};
 const NO_ORDER: readonly string[] = [];
 
 /**
- * The "Pick the flag" game: one country at a time is named and the player
- * picks its flag out of four.
+ * Type size for "Which flag is …?" and "Which shape is …?". The question is
+ * longer than the "Where is …?" that `headlineSize` was made for, by about the
+ * noun, so names move up a size and the very longest get one more step down
+ * on a phone. Thin letters count half: "flag" is narrower than "shape" by
+ * more than its one letter less.
  */
-/**
- * Type size for "Which flag is …?". The question is five letters longer than
- * the "Where is …?" that `headlineSize` was made for, so names move up a size
- * and the very longest get one more step down on a phone.
- */
-function questionSize(name: string): string {
-  if (name.length > 26) return "text-lg font-stretch-extra-condensed sm:text-4xl sm:font-stretch-condensed";
-  return headlineSize(`${name}     `);
+function questionSize(name: string, noun: string): string {
+  const thin = noun.replace(/[^filjrt]/g, "").length;
+  const longer = Math.round(noun.length - thin / 2) + 2;
+  if (name.length + longer > 31) {
+    return "text-lg font-stretch-extra-condensed sm:text-4xl sm:font-stretch-condensed";
+  }
+  return headlineSize(name + " ".repeat(longer));
 }
 
-export default function PickFlagGame({ slug }: { slug: string }) {
-  const game = useFlagRound("flagpick", slug);
+/**
+ * The "pick" game of a picture kind ("Pick the flag", "Pick the shape"): one
+ * country at a time is named and the player picks its picture out of four.
+ */
+export default function PickPictureGame({ slug, kind }: { slug: string; kind: PictureKind }) {
+  const game = usePictureRound(kind, "pick", slug);
   const { area, round, target, options } = game;
+  const set = PICTURES[kind];
+  const { noun } = set;
+  const GAME = GAME_BY_ID[set.games.pick];
+  const loading = `Loading the ${set.plural}`;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
@@ -56,17 +66,17 @@ export default function PickFlagGame({ slug }: { slug: string }) {
       <section className="shrink-0 border-b border-ink px-3 pb-2 pt-2 sm:px-4">
         <div className="flex items-end justify-between gap-4">
           <p
-            className={`flex h-9 min-w-0 items-end leading-none sm:h-11 ${questionSize(target?.name ?? "")}`}
+            className={`flex h-9 min-w-0 items-end leading-none sm:h-11 ${questionSize(target?.name ?? "", noun)}`}
           >
             <span className="truncate pb-0.5">
               {target ? (
                 <>
-                  Which flag is <strong className="font-extrabold">{target.name}</strong>?
+                  Which {noun} is <strong className="font-extrabold">{target.name}</strong>?
                 </>
               ) : round?.done ? (
                 <strong className="font-extrabold">Round finished</strong>
               ) : (
-                "Loading the flags"
+                loading
               )}
             </span>
           </p>
@@ -101,7 +111,7 @@ export default function PickFlagGame({ slug }: { slug: string }) {
               {game.note.text}
             </span>
           ) : (
-            <span className="text-muted">{target ? "Pick its flag." : ""}</span>
+            <span className="text-muted">{target ? `Pick its ${noun}.` : ""}</span>
           )}
         </p>
       </section>
@@ -109,9 +119,9 @@ export default function PickFlagGame({ slug }: { slug: string }) {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {round?.done ? (
           <>
-            <FlagSheet order={round.order} results={round.results} />
+            <PictureSheet kind={kind} order={round.order} results={round.results} />
             <RoundResults
-              game="flagpick"
+              game={GAME.id}
               slug={slug}
               areaName={area.name}
               order={round.order}
@@ -126,9 +136,12 @@ export default function PickFlagGame({ slug }: { slug: string }) {
             />
           </>
         ) : (
-          <div className="flag-box flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-sea p-3 sm:p-6">
+          <div
+            className="pic-box flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-sea p-3 sm:p-6"
+            style={picRatio(set)}
+          >
             {round && target && options ? (
-              <ol className="flag-four">
+              <ol className="pic-four">
                 {options.map((id, i) => {
                   const country = COUNTRY_BY_ID.get(id);
                   if (!country) return null;
@@ -146,18 +159,19 @@ export default function PickFlagGame({ slug }: { slug: string }) {
                         }}
                         className="group block w-full border border-ink bg-paper text-left focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       >
-                        <Flag
+                        <Picture
                           key={id}
+                          kind={kind}
                           country={country}
-                          alt={`Flag ${i + 1}`}
-                          className={`block w-full border-b border-ink ${tried ? "opacity-25" : ""}`}
+                          alt={`${noun[0].toUpperCase()}${noun.slice(1)} ${i + 1}`}
+                          className={`border-b border-ink ${tried ? "opacity-25" : ""}`}
                         />
                         <span
                           className={`flex h-8 items-center gap-2 px-2 text-sm ${
                             marked ? "bg-ink text-paper" : tried ? "" : "group-hover:bg-tint"
                           }`}
                         >
-                          {/* The flag's alt text already numbers it. */}
+                          {/* The picture's alt text already numbers it. */}
                           <span aria-hidden="true" className="shrink-0 text-xs tabular-nums opacity-60">
                             {i + 1}
                           </span>
@@ -175,7 +189,7 @@ export default function PickFlagGame({ slug }: { slug: string }) {
                 })}
               </ol>
             ) : (
-              <p className="text-sm text-muted">Loading the flags</p>
+              <p className="text-sm text-muted">{loading}</p>
             )}
           </div>
         )}

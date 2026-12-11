@@ -1,10 +1,18 @@
 // The games on offer. All are played on the same set of maps: the map games
-// on the map itself, the flag games with the flags of its countries.
+// on the map itself, the flag games with the flags of its countries, the shape
+// games with their outlines.
 
-export type GameId = "find" | "nameit" | "name" | "flagname" | "flagpick";
+export type GameId =
+  | "find"
+  | "nameit"
+  | "name"
+  | "flagname"
+  | "flagpick"
+  | "shapename"
+  | "shapepick";
 
 /** What a game is played with. */
-export type GameKind = "map" | "flags";
+export type GameKind = "map" | "flags" | "shapes";
 
 export type GameInfo = {
   id: GameId;
@@ -106,6 +114,38 @@ export const GAMES: GameInfo[] = [
     shareLine: (count) => `Pick the flag: ${count} countries, and four flags to choose from.`,
     indexPath: "/pick-flag",
     playPath: "/pick-flag",
+  },
+  {
+    id: "shapename",
+    kind: "shapes",
+    title: "Name the shape",
+    summary: "You see a country’s outline. Type the country, or pick it from four.",
+    invite: "Name their shapes",
+    indexTitle: "Name the shape: which country has this outline?",
+    indexDescription:
+      "A free country shape quiz: the outline of one country at a time is shown and you type its name, with suggestions as you type. An easy mode gives four countries to choose from. Play a single region, a continent or the whole world.",
+    mapTitle: (map, count) => `${map} shape quiz: name ${count} countries by their outline`,
+    mapDescription: (map, count) =>
+      `${map}: the outlines of its ${count} countries are shown one at a time, and you type the country. A free country shape quiz with hints, an easy mode and a practice round.`,
+    shareLine: (count) => `Name the shape: ${count} outlines, and you type the country of each.`,
+    indexPath: "/name-shape",
+    playPath: "/name-shape",
+  },
+  {
+    id: "shapepick",
+    kind: "shapes",
+    title: "Pick the shape",
+    summary: "You get a name. Pick its outline out of four.",
+    invite: "Pick out their shapes",
+    indexTitle: "Pick the shape: which of four outlines is the country's?",
+    indexDescription:
+      "A free country shape quiz: you get the name of a country and pick its outline out of four. Play a single region, a continent or the whole world.",
+    mapTitle: (map, count) => `${map} shape quiz: pick the outline of ${count} countries`,
+    mapDescription: (map, count) =>
+      `${map}: for each of its ${count} countries, pick the right outline out of four. A free country shape quiz with a timer and a practice round for the ones you miss.`,
+    shareLine: (count) => `Pick the shape: ${count} countries, and four outlines to choose from.`,
+    indexPath: "/pick-shape",
+    playPath: "/pick-shape",
   },
 ];
 

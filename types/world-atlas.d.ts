@@ -5,3 +5,10 @@ declare module "world-atlas/countries-50m.json" {
   const topology: Topology;
   export default topology;
 }
+
+// The detailed edition, for the outlines of the shape games. Server only.
+declare module "world-atlas/countries-10m.json" {
+  import type { Topology } from "topojson-specification";
+  const topology: Topology;
+  export default topology;
+}

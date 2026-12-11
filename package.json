@@ -1,7 +1,7 @@
 {
   "name": "geo-games",
   "version": "0.1.0",
-  "description": "Small browser games for learning the countries of the world: where they are and what their flags look like.",
+  "description": "Small browser games for learning the countries of the world: where they are, what their flags look like and what shape they have.",
   "license": "AGPL-3.0-only",
   "author": "Jarne Rolf",
   "repository": {

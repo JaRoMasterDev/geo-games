@@ -5,7 +5,7 @@ import { AREAS, AREA_BY_SLUG, countriesOf } from "@/lib/countries";
 import { GAME_BY_ID } from "@/lib/games";
 import { mapShareImage, pageMetadata } from "@/lib/site";
 import GameFrame from "../../_components/GameFrame";
-import PickFlagGame from "./PickFlagGame";
+import PickPictureGame from "../../_components/PickPictureGame";
 
 export function generateStaticParams() {
   return AREAS.map((area) => ({ area: area.slug }));
@@ -42,5 +42,5 @@ export default function PickFlagPage({ params }: PageProps<"/pick-flag/[area]">)
 function AreaGame({ slug }: { slug: string }) {
   const area = AREA_BY_SLUG.get(slug);
   if (!area) notFound();
-  return <PickFlagGame key={area.slug} slug={area.slug} />;
+  return <PickPictureGame key={area.slug} slug={area.slug} kind="flags" />;
 }

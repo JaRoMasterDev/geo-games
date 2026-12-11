@@ -20,7 +20,7 @@ export const SITE_TITLE = "Country Finder: learn the countries of the world on a
 
 export const SITE_DESCRIPTION =
   `Free map quiz games for learning where the countries of the world are. ` +
-  `Find a country on a blank map, name the one that is marked, name them all, or learn their flags: ` +
+  `Find a country on a blank map, name the one that is marked, name them all, or learn their flags and shapes: ` +
   `${COUNTRIES.length} countries on ${AREAS.length} maps, from single regions to the whole world.`;
 
 /** Where the source code lives. The AGPL asks that people using the site can get it. */

@@ -4,10 +4,11 @@ import { GAMES, GAME_BY_ID, type GameId, type GameKind } from "@/lib/games";
 import { SOURCE_URL } from "@/lib/site";
 import BestBadge from "./BestBadge";
 
-/** The two kinds of game, as the menu groups them. */
+/** The three kinds of game, as the menu groups them. */
 const GAME_GROUPS: { kind: GameKind; name: string; note: string }[] = [
   { kind: "map", name: "Map games", note: "Played on a blank map." },
   { kind: "flags", name: "Flag games", note: "Played with the countries’ flags." },
+  { kind: "shapes", name: "Shape games", note: "Played with the countries’ outlines." },
 ];
 
 /** Bump when the thumbnails are drawn differently, so browsers drop their cached copies. */
@@ -79,23 +80,23 @@ export default function MapIndex({ game }: { game: GameId }) {
           Finder
         </h1>
         <p className="max-w-md text-lg leading-snug">
-          {COUNTRIES.length} countries on {AREAS.length} maps, and five ways to learn them: three
-          on the map and two with their flags. Start with a region of five and work up to the
-          whole world.
+          {COUNTRIES.length} countries on {AREAS.length} maps, and seven ways to learn them: three
+          on the map, two with their flags and two with their shapes. Start with a region of
+          five and work up to the whole world.
         </p>
       </header>
 
       {/*
-        The games in two groups, map games and flag games, each under its own
-        heading. Side by side on a wide screen, in the proportion of three
-        games to two.
+        The games in three groups, each under its own heading. On a wide
+        screen the three map games run across the page, and the flag games and
+        the shape games, two each, sit side by side under them.
       */}
-      <nav aria-label="Game" className="mb-10 grid gap-x-8 gap-y-6 lg:grid-cols-5">
+      <nav aria-label="Game" className="mb-10 grid gap-x-8 gap-y-6 lg:grid-cols-2">
         {GAME_GROUPS.map((group) => (
           <div
             key={group.kind}
-            // A column, so both groups' boxes end on the same line when they sit side by side.
-            className={`flex flex-col ${group.kind === "map" ? "lg:col-span-3" : "lg:col-span-2"}`}
+            // A column, so the boxes of two groups side by side end on the same line.
+            className={`flex flex-col ${group.kind === "map" ? "lg:col-span-2" : ""}`}
           >
             <h2 className="flex flex-wrap items-baseline gap-x-3 border-t-2 border-ink pb-2 pt-2">
               <span className="font-stretch-condensed text-2xl font-extrabold leading-none">

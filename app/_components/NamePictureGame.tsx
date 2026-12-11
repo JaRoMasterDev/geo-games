@@ -6,29 +6,33 @@ import { formatTime } from "@/lib/best";
 import { COUNTRY_BY_ID, type Country } from "@/lib/countries";
 import { GAME_BY_ID } from "@/lib/games";
 import { ANY_COUNTRY } from "@/lib/names";
-import CountryInput from "../../_components/CountryInput";
-import Flag from "../../_components/Flag";
-import FlagSheet from "../../_components/FlagSheet";
-import { headlineSize } from "../../_components/mapClient";
-import type { Tier } from "../../_components/MapView";
-import ProgressStrip from "../../_components/ProgressStrip";
-import RoundResults from "../../_components/RoundResults";
-import { inkOnly, useFlagRound } from "../../_components/useFlagRound";
-import { useVisibleHeight } from "../../_components/useVisibleHeight";
+import { PICTURES, type PictureKind } from "@/lib/pictures";
+import CountryInput from "./CountryInput";
+import { headlineSize, picRatio } from "./mapClient";
+import type { Tier } from "./MapView";
+import Picture from "./Picture";
+import PictureSheet from "./PictureSheet";
+import ProgressStrip from "./ProgressStrip";
+import RoundResults from "./RoundResults";
+import { inkOnly, usePictureRound } from "./usePictureRound";
+import { useVisibleHeight } from "./useVisibleHeight";
 
-const GAME = GAME_BY_ID.flagname;
 const QUESTION = "Which country is this?";
 const NO_TIERS: Readonly<Record<string, Tier>> = {};
 const NO_ORDER: readonly string[] = [];
 
 /**
- * The "Name the flag" game: one flag at a time is shown and the player names
- * its country, by typing it or, in easy mode and after a hint, by picking it
- * from four.
+ * The "name" game of a picture kind ("Name the flag", "Name the shape"): one
+ * picture at a time is shown and the player names its country, by typing it
+ * or, in easy mode and after a hint, by picking it from four.
  */
-export default function NameFlagGame({ slug }: { slug: string }) {
-  const game = useFlagRound("flagname", slug);
+export default function NamePictureGame({ slug, kind }: { slug: string; kind: PictureKind }) {
+  const game = usePictureRound(kind, "name", slug);
   const { area, round, target, options } = game;
+  const set = PICTURES[kind];
+  const { noun } = set;
+  const GAME = GAME_BY_ID[set.games.name];
+  const loading = `Loading the ${set.plural}`;
 
   const [input, setInput] = useState("");
   /**
@@ -102,7 +106,7 @@ export default function NameFlagGame({ slug }: { slug: string }) {
     <button
       type="button"
       onClick={() => {
-        // What was typed so far must not turn up again under the next flag.
+        // What was typed so far must not turn up again under the next picture.
         setInput("");
         game.hint();
       }}
@@ -113,12 +117,12 @@ export default function NameFlagGame({ slug }: { slug: string }) {
   );
 
   const typing = !!round && !!target && !options;
-  const headline = round?.done ? "Round finished" : round ? QUESTION : "Loading the flags";
+  const headline = round?.done ? "Round finished" : round ? QUESTION : loading;
 
   return (
     <div
       className="flex h-dvh flex-col overflow-hidden"
-      // Follows the keyboard on a phone, so the flag stays in view while typing.
+      // Follows the keyboard on a phone, so the picture stays in view while typing.
       style={visibleHeight ? { height: visibleHeight } : undefined}
     >
       <header className="flex h-11 shrink-0 items-stretch border-b border-ink text-sm">
@@ -164,7 +168,7 @@ export default function NameFlagGame({ slug }: { slug: string }) {
             onChange={handleInput}
             onGuess={guess}
             onUnclear={(message) => game.say(message, "bad")}
-            label="Country this flag belongs to"
+            label={set.askLabel}
             placeholder="Which country?"
             aside={counter}
             trailing={hintButton}
@@ -181,7 +185,7 @@ export default function NameFlagGame({ slug }: { slug: string }) {
               </p>
               {counter}
             </div>
-            {/* The row stays when its button goes, so the flag does not jump. */}
+            {/* The row stays when its button goes, so the picture does not jump. */}
             {round && target && !round.easy && (
               <div className="mt-2 flex h-9 justify-end">{hintButton}</div>
             )}
@@ -213,7 +217,7 @@ export default function NameFlagGame({ slug }: { slug: string }) {
               {!target
                 ? ""
                 : typing
-                  ? "Type the country this flag belongs to."
+                  ? set.ask
                   : "Pick the country."}
             </span>
           )}
@@ -223,9 +227,9 @@ export default function NameFlagGame({ slug }: { slug: string }) {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {round?.done ? (
           <>
-            <FlagSheet order={round.order} results={round.results} />
+            <PictureSheet kind={kind} order={round.order} results={round.results} />
             <RoundResults
-              game="flagname"
+              game={GAME.id}
               slug={slug}
               areaName={round.easy ? `${area.name}, easy` : area.name}
               order={round.order}
@@ -246,24 +250,28 @@ export default function NameFlagGame({ slug }: { slug: string }) {
             />
           </>
         ) : (
-          <div className="flag-stage flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-sea">
-            <div className="flag-box flex min-h-24 flex-1 items-center justify-center p-3 sm:p-6">
+          <div className="pic-stage flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-sea">
+            <div
+              className="pic-box flex min-h-24 flex-1 items-center justify-center p-3 sm:p-6"
+              style={picRatio(set)}
+            >
               {target ? (
-                <Flag
+                <Picture
                   key={target.id}
+                  kind={kind}
                   country={target}
-                  alt="The flag in question"
-                  className="flag-one border border-ink"
+                  alt={`The ${noun} in question`}
+                  className="pic-one border border-ink"
                 />
               ) : (
-                <p className="text-sm text-muted">Loading the flags</p>
+                <p className="text-sm text-muted">{loading}</p>
               )}
             </div>
 
             {round && target && options && (
               <ol
                 ref={optionsRef}
-                className="flag-choices mx-auto grid w-full max-w-2xl shrink-0 grid-cols-1 gap-2 px-3 pb-3 sm:grid-cols-2 sm:px-6 sm:pb-6"
+                className="pic-choices mx-auto grid w-full max-w-2xl shrink-0 grid-cols-1 gap-2 px-3 pb-3 sm:grid-cols-2 sm:px-6 sm:pb-6"
               >
                 {options.map((id, i) => {
                   const isAnswer = id === target.id;
@@ -271,7 +279,7 @@ export default function NameFlagGame({ slug }: { slug: string }) {
                   const marked = round.revealed && isAnswer;
                   const off = tried || (round.revealed && !isAnswer);
                   return (
-                    // Keyed by place, so the keyboard focus stays put from one flag to the next.
+                    // Keyed by place, so the keyboard focus stays put from one picture to the next.
                     <li key={i}>
                       <button
                         type="button"

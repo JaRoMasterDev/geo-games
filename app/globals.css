@@ -215,48 +215,63 @@ body {
   }
 }
 
-/* --------------------------------------------------------------- Flags --- */
+/* ------------------------------------------------------------ Pictures --- */
 
 /*
- * A flag takes whatever room its box has, in both directions, and keeps its
- * 4:3 shape. The box is measured, so the sizes below are in its own units.
+ * The flags and outlines of the picture games. A picture takes whatever room
+ * its box has, in both directions, and keeps its shape: 4:3 for a flag, square
+ * for an outline. The box says which with --pic-ratio (width over height). It
+ * is measured, so the sizes below are in its own units.
  */
-.flag-box {
+.pic-box {
   container-type: size;
+  --pic-ratio: 4 / 3;
 }
-/* One flag: the question in "Name the flag". */
-.flag-one {
-  width: min(100cqw, 100cqh * 4 / 3, 40rem);
+/* One picture: the question in "Name the flag" and "Name the shape". */
+.pic-one {
+  width: min(100cqw, 100cqh * var(--pic-ratio), 40rem);
 }
-/* Four flags, two by two, each with a caption bar of 2rem under it. */
-.flag-four {
+/* Four pictures, two by two, each with a caption bar of 2rem under it. */
+.pic-four {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-  width: min(100cqw, (100cqh - 4.5rem) * 4 / 3, 44rem);
-  min-width: min(100cqw, 16rem);
+  width: min(100cqw, (100cqh - 4.5rem) * var(--pic-ratio), 44rem);
+  /* Never smaller than pictures 6rem high, even where that does not fit. */
+  min-width: min(100cqw, 12rem * var(--pic-ratio));
 }
 /*
- * A phone on its side has the width and not the height: the four flags go in
- * one row, and in "Name the flag" the options go beside the flag instead of
- * under it.
+ * A phone on its side has the width and not the height: the four pictures go
+ * in one row, and in the "name" games the options go beside the picture
+ * instead of under it.
  */
 @media (orientation: landscape) and (max-height: 30rem) {
-  .flag-four {
+  .pic-four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: min(100cqw, (100cqh - 2.25rem) * 16 / 3);
+    width: min(100cqw, (100cqh - 2.25rem) * 4 * var(--pic-ratio));
   }
-  .flag-stage {
+  .pic-stage {
     flex-direction: row;
     align-items: center;
   }
-  .flag-stage > .flag-box {
+  .pic-stage > .pic-box {
     align-self: stretch;
   }
-  .flag-stage > .flag-choices {
+  .pic-stage > .pic-choices {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 58%;
     margin: 0;
     padding: 0.75rem 0.75rem 0.75rem 0;
+  }
+}
+/*
+ * An outline is a picture in the light scheme's ink on nothing: shown as an
+ * image it cannot see the variables above. In the dark scheme it is turned
+ * over instead, which lands within a shade of that scheme's ink. Whatever
+ * carries this class must have no border or background of its own.
+ */
+@media (prefers-color-scheme: dark) {
+  .pic-ink {
+    filter: invert(1);
   }
 }

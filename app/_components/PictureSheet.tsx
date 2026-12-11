@@ -1,22 +1,24 @@
 import { COUNTRY_BY_ID } from "@/lib/countries";
-import Flag from "./Flag";
+import type { PictureKind } from "@/lib/pictures";
 import { swatch } from "./mapClient";
 import type { Tier } from "./MapView";
+import Picture from "./Picture";
 
 /** The ones to look at again come first. */
 const RANK: Record<Tier, number> = { missed: 0, later: 1, first: 2 };
 
 type Props = {
+  kind: PictureKind;
   /** Country ids in the order they were asked. */
   order: readonly string[];
   results: Readonly<Record<string, Tier>>;
 };
 
 /**
- * Every flag of a finished round with its country's name and how it went:
+ * Every picture of a finished round with its country's name and how it went:
  * what the coloured-in map is to the map games.
  */
-export default function FlagSheet({ order, results }: Props) {
+export default function PictureSheet({ kind, order, results }: Props) {
   const sorted = order
     .filter((id) => results[id])
     .sort((a, b) => RANK[results[a]] - RANK[results[b]]);
@@ -29,7 +31,7 @@ export default function FlagSheet({ order, results }: Props) {
           if (!country) return null;
           return (
             <li key={id} className="min-w-0">
-              <Flag country={country} alt="" lazy className="block w-full border border-ink" />
+              <Picture kind={kind} country={country} alt="" lazy className="border border-ink" />
               <p className="mt-1 flex items-center gap-1.5 text-xs sm:text-sm">
                 <span
                   className="h-3 w-3 shrink-0 border border-ink"

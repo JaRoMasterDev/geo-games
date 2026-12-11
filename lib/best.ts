@@ -10,10 +10,11 @@ import type { GameId } from "./games";
 export type Best = { first: number; total: number; ms: number };
 
 /**
- * Where a result is kept: one store per game, and one more for "Name the
- * flag" played in easy mode, so an easy result never replaces a typed one.
+ * Where a result is kept: one store per game, and one more for each of "Name
+ * the flag" and "Name the shape" played in easy mode, so an easy result never
+ * replaces a typed one. lib/pictures.ts says which game has which.
  */
-export type BestStore = GameId | "flagname-easy";
+export type BestStore = GameId | "flagname-easy" | "shapename-easy";
 
 const KEYS: Record<BestStore, string> = {
   find: "geo-games.country-finder.best.v1",
@@ -22,6 +23,9 @@ const KEYS: Record<BestStore, string> = {
   flagname: "geo-games.name-the-flag.best.v1",
   flagpick: "geo-games.pick-the-flag.best.v1",
   "flagname-easy": "geo-games.name-the-flag.easy.best.v1",
+  shapename: "geo-games.name-the-shape.best.v1",
+  shapepick: "geo-games.pick-the-shape.best.v1",
+  "shapename-easy": "geo-games.name-the-shape.easy.best.v1",
 };
 const EVENT = "geo-games:best";
 

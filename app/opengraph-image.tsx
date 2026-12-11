@@ -14,6 +14,6 @@ export default function OpenGraphImage() {
   return shareImage(
     AREA_BY_SLUG.get("world")!,
     SITE_NAME,
-    "Map and flag games for learning the countries of the world.",
+    "Map, flag and shape games for learning the countries of the world.",
   );
 }

@@ -44,13 +44,22 @@ type CountryGeometry = (TopoPolygon | TopoMultiPolygon) & {
 };
 
 // Pieces the source data keeps separate but that belong to one of our countries.
+// The second group only exists in the 1:10m edition, which lib/outlineSvg.ts
+// draws the outlines from; left apart they would cut holes and slivers into
+// those outlines that the 1:50m map does not have.
 const MERGE_INTO: Record<string, string> = {
   Somaliland: "706",
   "N. Cyprus": "196",
   Kosovo: KOSOVO_ID,
+
+  "Cyprus U.N. Buffer Zone": "196",
+  Dhekelia: "196",
+  Akrotiri: "196",
+  Baikonur: "398",
+  "USNB Guantanamo Bay": "192",
 };
 
-/** Turns the Natural Earth 1:50m topology into one shape per country / territory. */
+/** Turns a Natural Earth topology into one shape per country / territory. */
 export function buildShapes(topology: Topology): Shape[] {
   const collection = topology.objects.countries as GeometryCollection;
   const geometries = collection.geometries as CountryGeometry[];
