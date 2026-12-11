@@ -40,6 +40,12 @@ countries.
   and flag, or by its flag alone. The choice is made on the map list, holds
   for both games and is remembered in the browser. Best results do not
   depend on it. Where two flags on a map look the same, the name is shown too.
+- A training setting limits a round to a number of countries of your choice,
+  say 20 of the world's 197, picked at random each round. It is made on the
+  map list, holds for every game and is remembered in the browser. In Name
+  them all the countries of the round are left light on the map and the rest
+  is shaded. Training rounds are not kept as best results. A map with no more
+  countries than the number is played whole and counts as always.
 - Flag and shape questions are scored like map questions: first try, after a
   hint or extra tries, or not guessed. Flags that look the same (Indonesia and
   Monaco, Chad and Romania) are never offered together.
@@ -47,7 +53,8 @@ countries.
   country's main body with the islands near it. Parts far away are left out
   (French Guiana, Hawaii, Svalbard, the Canary Islands, ...), because they
   would shrink the rest to a speck. Atoll states are drawn as dots.
-- Best results are kept per game and map in the browser's local storage.
+- Best results are kept per game and map in the browser's local storage, for
+  rounds of the whole map only.
   There are no accounts, and your results never leave your browser.
 - Light and dark colour schemes, and a layout that works on phones.
 

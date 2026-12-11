@@ -5,6 +5,7 @@ import { AREAS, AREA_BY_SLUG, countriesOf } from "@/lib/countries";
 import { GAME_BY_ID } from "@/lib/games";
 import { mapShareImage, pageMetadata } from "@/lib/site";
 import GameFrame from "../../_components/GameFrame";
+import TrainingRounds from "../../_components/TrainingRounds";
 import Game from "./Game";
 
 export function generateStaticParams() {
@@ -42,5 +43,9 @@ export default function PlayPage({ params }: PageProps<"/play/[area]">) {
 function AreaGame({ slug }: { slug: string }) {
   const area = AREA_BY_SLUG.get(slug);
   if (!area) notFound();
-  return <Game key={area.slug} slug={area.slug} />;
+  return (
+    <TrainingRounds key={area.slug} size={countriesOf(area).length}>
+      <Game slug={area.slug} />
+    </TrainingRounds>
+  );
 }

@@ -15,8 +15,11 @@ import { AREA_BY_SLUG, REGION_NAMES, countriesOf, type Country } from "@/lib/cou
 import type { Shape } from "@/lib/geo";
 import { ANY_COUNTRY, nameMatcher } from "@/lib/names";
 import { MAP_COLORS } from "@/lib/palette";
+import { dealMap } from "@/lib/training";
+import MapTitle from "../../_components/MapTitle";
 import MapView, { type MapLabel, type Tier } from "../../_components/MapView";
 import OtherGames from "../../_components/OtherGames";
+import { useRoundLimit } from "../../_components/TrainingRounds";
 import {
   headlineSize,
   loadShapes,
@@ -31,11 +34,23 @@ const NO_LABELS: MapLabel[] = [];
 
 /**
  * The naming game: type country names until every country on the map has
- * been named. Each accepted name colours its country in.
+ * been named. Each accepted name colours its country in. A training round
+ * shades most of the map and leaves some countries light: the light ones are
+ * those to name.
  */
 export default function NameGame({ slug }: { slug: string }) {
   const area = AREA_BY_SLUG.get(slug)!;
-  const countries = useMemo(() => countriesOf(area), [area]);
+  const mapCountries = useMemo(() => countriesOf(area), [area]);
+  const limit = useRoundLimit();
+  const training = limit !== null;
+  /**
+   * The countries to name this round: the whole map, or the ones picked for a
+   * training round. Picking is random, and only happens in the browser: a
+   * page is rendered on the server without a limit.
+   */
+  const [countries, setCountries] = useState<readonly Country[]>(() =>
+    training ? dealMap(mapCountries, limit).asked : mapCountries,
+  );
   const targetIds = useMemo(() => new Set(countries.map((c) => c.id)), [countries]);
   const matcher = useMemo(() => nameMatcher(countries), [countries]);
   const total = countries.length;
@@ -126,10 +141,10 @@ export default function NameGame({ slug }: { slug: string }) {
       announce({ text: country.name, tone: "good" }, [{ id: country.id, text: country.name }]);
       if (next.length === total) {
         setResetKey((n) => n + 1);
-        setNewBest(saveBest("name", slug, { first: total, total, ms: elapsed }));
+        if (!training) setNewBest(saveBest("name", slug, { first: total, total, ms: elapsed }));
       }
     },
-    [named, total, announce, slug, elapsed],
+    [named, total, training, announce, slug, elapsed],
   );
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -162,9 +177,11 @@ export default function NameGame({ slug }: { slug: string }) {
     } else {
       const elsewhere = ANY_COUNTRY.find(input);
       announce({
-        text: elsewhere
-          ? `${elsewhere.name} is not on this map.`
-          : "No country by that name. Check the spelling.",
+        text: !elsewhere
+          ? "No country by that name. Check the spelling."
+          : mapCountries.includes(elsewhere)
+            ? `${elsewhere.name} is not in this round.`
+            : `${elsewhere.name} is not on this map.`,
         tone: "bad",
       });
       // Select the rejected text so the next keystroke replaces it.
@@ -182,12 +199,14 @@ export default function NameGame({ slug }: { slug: string }) {
     setInput("");
     setResetKey((n) => n + 1);
     announce(null);
-    if (named.length > 0) {
+    if (named.length > 0 && !training) {
       setNewBest(saveBest("name", slug, { first: named.length, total, ms: elapsed }));
     }
   }
 
   function restart() {
+    // Without a limit the round is the map again, and nothing needs redoing for it.
+    setCountries(training ? dealMap(mapCountries, limit).asked : mapCountries);
     setNamed([]);
     setGaveUp(false);
     setConfirmGiveUp(false);
@@ -225,9 +244,7 @@ export default function NameGame({ slug }: { slug: string }) {
           <span className="hidden sm:inline">All maps</span>
           <span className="sr-only sm:hidden">All maps</span>
         </Link>
-        <h1 className="flex min-w-0 items-center px-3 font-semibold sm:px-4">
-          <span className="truncate">{area.name}</span>
-        </h1>
+        <MapTitle name={area.name} />
         <p className="ml-auto flex shrink-0 items-center border-l border-ink bg-ink px-3 font-medium text-paper sm:px-5">
           Name them all
         </p>
@@ -294,7 +311,13 @@ export default function NameGame({ slug }: { slug: string }) {
             </span>
           ) : (
             <span className="text-muted">
-              {finished ? "" : "Names are taken as you type. Enter confirms short ones."}
+              {finished
+                ? ""
+                : training
+                  ? total === 1
+                    ? "Name the one country that is not shaded."
+                    : `Name the ${total} countries that are not shaded.`
+                  : "Names are taken as you type. Enter confirms short ones."}
             </span>
           )}
         </p>
@@ -355,9 +378,13 @@ export default function NameGame({ slug }: { slug: string }) {
                 {headline}
               </h2>
               <p className="mt-2 text-sm tabular-nums text-muted">
-                {area.name} · {formatTime(elapsed)}
+                {area.name}
+                {training && ", training round"} · {formatTime(elapsed)}
               </p>
-              {(newBest || best) && (
+              {training && (
+                <p className="mt-1 text-sm text-muted">Not counted towards your best results.</p>
+              )}
+              {!training && (newBest || best) && (
                 <p className="mt-1 text-sm tabular-nums">
                   {newBest ? (
                     <span className="bg-ink px-1 text-paper">Your best result on this map.</span>
@@ -372,7 +399,7 @@ export default function NameGame({ slug }: { slug: string }) {
                   onClick={restart}
                   className="h-11 border border-ink bg-ink px-4 text-left text-paper"
                 >
-                  Start over
+                  {training ? "Play another training round" : "Start over"}
                 </button>
                 <OtherGames game="name" slug={slug} />
               </div>
@@ -381,6 +408,8 @@ export default function NameGame({ slug }: { slug: string }) {
 
           {area.regions.map((region) => {
             const inRegion = countries.filter((c) => c.region === region);
+            // A training round may have picked none of a region's countries.
+            if (inRegion.length === 0) return null;
             const shown = inRegion.filter((c) => gaveUp || namedSet.has(c.id));
             return (
               <div key={region}>

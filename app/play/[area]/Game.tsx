@@ -12,7 +12,9 @@ import {
 } from "@/lib/countries";
 import type { Shape } from "@/lib/geo";
 import { MAP_COLORS } from "@/lib/palette";
+import { dealMap, type Scope } from "@/lib/training";
 import AskedFlag from "../../_components/AskedFlag";
+import MapTitle from "../../_components/MapTitle";
 import MapView, { type MapLabel, type Spot, type Tier } from "../../_components/MapView";
 import {
   headlineSize,
@@ -23,6 +25,7 @@ import {
 } from "../../_components/mapClient";
 import ProgressStrip from "../../_components/ProgressStrip";
 import RoundResults from "../../_components/RoundResults";
+import { useRoundLimit } from "../../_components/TrainingRounds";
 import { useAsked } from "../../_components/useAsked";
 
 // ------------------------------------------------------------------ data ---
@@ -41,21 +44,21 @@ type Quiz = {
   /** 0 = no hint, 1 = spotlight, 2 = answer given away. */
   hint: 0 | 1 | 2;
   results: Record<string, Tier>;
-  /** Whether this round covers the whole area (only those count for best scores). */
-  full: boolean;
+  /** What the round covers. Only a round of the whole map counts for best scores. */
+  scope: Scope;
   /** Random offset of the hint spotlight for the current country, each in -1..1. */
   seed: [number, number];
   done: boolean;
 };
 
-function newQuiz(ids: string[], full: boolean): Quiz {
+function newQuiz(ids: string[], scope: Scope): Quiz {
   return {
     order: shuffled(ids),
     index: 0,
     wrong: 0,
     hint: 0,
     results: {},
-    full,
+    scope,
     seed: [0, 0],
     done: false,
   };
@@ -69,6 +72,7 @@ export default function Game({ slug }: { slug: string }) {
   const area = AREA_BY_SLUG.get(slug)!;
   const countries = useMemo(() => countriesOf(area), [area]);
   const targetIds = useMemo(() => new Set(countries.map((c) => c.id)), [countries]);
+  const limit = useRoundLimit();
 
   const [shapes, setShapes] = useState<Shape[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -95,14 +99,15 @@ export default function Game({ slug }: { slug: string }) {
       (loaded) => {
         if (!alive) return;
         setShapes(loaded);
-        setQuiz((current) => current ?? newQuiz([...targetIds], true));
+        const first = dealMap([...targetIds], limit);
+        setQuiz((current) => current ?? newQuiz(first.asked, first.scope));
       },
       () => alive && setLoadFailed(true),
     );
     return () => {
       alive = false;
     };
-  }, [targetIds]);
+  }, [targetIds, limit]);
 
   useEffect(() => () => clearTimeout(labelTimer.current), []);
 
@@ -152,8 +157,8 @@ export default function Game({ slug }: { slug: string }) {
   }, []);
 
   const startRound = useCallback(
-    (ids: string[], full: boolean) => {
-      setQuiz(newQuiz(ids, full));
+    (ids: string[], scope: Scope) => {
+      setQuiz(newQuiz(ids, scope));
       setElapsed(0);
       setFlash(null);
       setNewBest(false);
@@ -203,7 +208,7 @@ export default function Game({ slug }: { slug: string }) {
         );
         if (done) {
           setResetKey((n) => n + 1);
-          if (quiz.full) {
+          if (quiz.scope === "map") {
             const first = Object.values(results).filter((t) => t === "first").length;
             setNewBest(saveBest("find", slug, { first, total: quiz.order.length, ms: elapsed }));
           }
@@ -278,7 +283,7 @@ export default function Game({ slug }: { slug: string }) {
     return out;
   }, [hovered, selectedId, map]);
 
-  const total = quiz?.order.length ?? countries.length;
+  const total = quiz?.order.length ?? limit ?? countries.length;
   const answered = quiz?.index ?? 0;
   const selectedCountry = selectedId ? (COUNTRY_BY_ID.get(selectedId) ?? null) : null;
   const selectedShape = selectedId ? (map?.byId.get(selectedId)?.shape ?? null) : null;
@@ -299,9 +304,7 @@ export default function Game({ slug }: { slug: string }) {
           <span className="hidden sm:inline">All maps</span>
           <span className="sr-only sm:hidden">All maps</span>
         </Link>
-        <h1 className="flex min-w-0 items-center px-3 font-semibold sm:px-4">
-          <span className="truncate">{area.name}</span>
-        </h1>
+        <MapTitle name={area.name} />
         <div role="group" aria-label="Mode" className="ml-auto flex shrink-0">
           {(["quiz", "explore"] as const).map((m) => (
             <button
@@ -453,13 +456,17 @@ export default function Game({ slug }: { slug: string }) {
             areaName={area.name}
             order={quiz.order}
             results={quiz.results}
-            full={quiz.full}
+            scope={quiz.scope}
+            training={limit !== null}
             elapsed={elapsed}
             newBest={newBest}
             best={best}
             colorOf={colorOf}
-            onPractice={(ids) => startRound(ids, false)}
-            onReplay={() => startRound([...targetIds], true)}
+            onPractice={(ids) => startRound(ids, "practice")}
+            onReplay={() => {
+              const next = dealMap([...targetIds], limit);
+              startRound(next.asked, next.scope);
+            }}
           />
         )}
 

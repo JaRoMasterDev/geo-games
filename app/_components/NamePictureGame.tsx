@@ -9,6 +9,7 @@ import { ANY_COUNTRY } from "@/lib/names";
 import { PICTURES, type PictureKind } from "@/lib/pictures";
 import CountryInput from "./CountryInput";
 import { headlineSize, picRatio } from "./mapClient";
+import MapTitle from "./MapTitle";
 import type { Tier } from "./MapView";
 import Picture from "./Picture";
 import PictureSheet from "./PictureSheet";
@@ -80,7 +81,7 @@ export default function NamePictureGame({ slug, kind }: { slug: string; kind: Pi
       setConfirmAt(null);
       return;
     }
-    // Switching starts the map over, so a round under way asks first.
+    // Switching starts a new round, so a round under way asks first.
     const underWay = !round.done && (round.index > 0 || round.wrong > 0 || round.hinted);
     if (underWay && !confirmSwitch) {
       setConfirmAt(round.index);
@@ -134,9 +135,7 @@ export default function NamePictureGame({ slug, kind }: { slug: string; kind: Pi
           <span className="hidden sm:inline">All maps</span>
           <span className="sr-only sm:hidden">All maps</span>
         </Link>
-        <h1 className="flex min-w-0 items-center px-3 font-semibold sm:px-4">
-          <span className="truncate">{area.name}</span>
-        </h1>
+        <MapTitle name={area.name} />
         <div role="group" aria-label="How to answer" className="ml-auto flex shrink-0">
           {[false, true].map((easy) => {
             const current = !!round && round.easy === easy;
@@ -234,14 +233,15 @@ export default function NamePictureGame({ slug, kind }: { slug: string; kind: Pi
               areaName={round.easy ? `${area.name}, easy` : area.name}
               order={round.order}
               results={round.results}
-              full={round.full}
+              scope={round.scope}
+              training={game.training}
               elapsed={game.elapsed}
               newBest={game.newBest}
               best={game.best}
               colorOf={inkOnly}
               onPractice={(ids) => {
                 setInput("");
-                game.start(ids, false);
+                game.start(ids, "practice");
               }}
               onReplay={() => {
                 setInput("");

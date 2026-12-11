@@ -5,6 +5,7 @@ import { GAMES, GAME_BY_ID, type GameId, type GameKind } from "@/lib/games";
 import { SOURCE_URL } from "@/lib/site";
 import BestBadge from "./BestBadge";
 import DisplaySetting from "./DisplaySetting";
+import TrainingSetting from "./TrainingSetting";
 
 /** The three kinds of game, as the menu groups them. */
 const GAME_GROUPS: { kind: GameKind; name: string; note: string }[] = [
@@ -132,7 +133,11 @@ export default function MapIndex({ game }: { game: GameId }) {
         ))}
       </nav>
 
-      <DisplaySetting disabled={!hasDisplay(game)} />
+      {/* What holds for every map below: two lines of one form. */}
+      <div className="mb-10 grid gap-y-3">
+        <DisplaySetting disabled={!hasDisplay(game)} />
+        <TrainingSetting />
+      </div>
 
       {sections.map((section) => (
         <section

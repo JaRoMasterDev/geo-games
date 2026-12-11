@@ -15,6 +15,8 @@ import { AREA_BY_SLUG, COUNTRY_BY_ID, countriesOf, type Country } from "@/lib/co
 import type { Shape } from "@/lib/geo";
 import { ANY_COUNTRY } from "@/lib/names";
 import { MAP_COLORS } from "@/lib/palette";
+import { dealMap, type Scope } from "@/lib/training";
+import MapTitle from "../../_components/MapTitle";
 import MapView, { type MapLabel, type Tier } from "../../_components/MapView";
 import {
   loadShapes,
@@ -24,6 +26,7 @@ import {
 } from "../../_components/mapClient";
 import ProgressStrip from "../../_components/ProgressStrip";
 import RoundResults from "../../_components/RoundResults";
+import { useRoundLimit } from "../../_components/TrainingRounds";
 
 /** Wrong names allowed before the answer is given away. */
 const MAX_WRONG = 3;
@@ -37,13 +40,13 @@ type Round = {
   /** Whether the hint for the current country has been used. */
   hinted: boolean;
   results: Record<string, Tier>;
-  /** Whether this round covers the whole map (only those count for best results). */
-  full: boolean;
+  /** What the round covers. Only a round of the whole map counts for best results. */
+  scope: Scope;
   done: boolean;
 };
 
-function newRound(ids: string[], full: boolean): Round {
-  return { order: shuffled(ids), index: 0, wrong: 0, hinted: false, results: {}, full, done: false };
+function newRound(ids: string[], scope: Scope): Round {
+  return { order: shuffled(ids), index: 0, wrong: 0, hinted: false, results: {}, scope, done: false };
 }
 
 /** A nudge that stops short of the answer: the first letter and how long the name is. */
@@ -69,6 +72,7 @@ export default function NameItGame({ slug }: { slug: string }) {
   const area = AREA_BY_SLUG.get(slug)!;
   const countries = useMemo(() => countriesOf(area), [area]);
   const targetIds = useMemo(() => new Set(countries.map((c) => c.id)), [countries]);
+  const limit = useRoundLimit();
 
   const [shapes, setShapes] = useState<Shape[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -92,14 +96,15 @@ export default function NameItGame({ slug }: { slug: string }) {
       (loaded) => {
         if (!alive) return;
         setShapes(loaded);
-        setRound((current) => current ?? newRound([...targetIds], true));
+        const first = dealMap([...targetIds], limit);
+        setRound((current) => current ?? newRound(first.asked, first.scope));
       },
       () => alive && setLoadFailed(true),
     );
     return () => {
       alive = false;
     };
-  }, [targetIds]);
+  }, [targetIds, limit]);
 
   useEffect(() => () => clearTimeout(labelTimer.current), []);
 
@@ -153,7 +158,7 @@ export default function NameItGame({ slug }: { slug: string }) {
       announce({ text, tone: tier === "missed" ? "info" : "good" }, [
         { id: target.id, text: target.name },
       ]);
-      if (done && round.full) {
+      if (done && round.scope === "map") {
         const first = Object.values(results).filter((t) => t === "first").length;
         setNewBest(saveBest("nameit", slug, { first, total: round.order.length, ms: elapsed }));
       }
@@ -206,8 +211,8 @@ export default function NameItGame({ slug }: { slug: string }) {
   }
 
   const startRound = useCallback(
-    (ids: string[], full: boolean) => {
-      setRound(newRound(ids, full));
+    (ids: string[], scope: Scope) => {
+      setRound(newRound(ids, scope));
       setInput("");
       setElapsed(0);
       setNewBest(false);
@@ -229,7 +234,7 @@ export default function NameItGame({ slug }: { slug: string }) {
     [round, targetIds, announce],
   );
 
-  const total = round?.order.length ?? countries.length;
+  const total = round?.order.length ?? limit ?? countries.length;
   const asked = round ? Math.min(round.index + (target ? 1 : 0), total) : 0;
 
   return (
@@ -243,9 +248,7 @@ export default function NameItGame({ slug }: { slug: string }) {
           <span className="hidden sm:inline">All maps</span>
           <span className="sr-only sm:hidden">All maps</span>
         </Link>
-        <h1 className="flex min-w-0 items-center px-3 font-semibold sm:px-4">
-          <span className="truncate">{area.name}</span>
-        </h1>
+        <MapTitle name={area.name} />
         <p className="ml-auto flex shrink-0 items-center border-l border-ink bg-ink px-3 font-medium text-paper sm:px-5">
           Name it
         </p>
@@ -356,13 +359,17 @@ export default function NameItGame({ slug }: { slug: string }) {
             areaName={area.name}
             order={round.order}
             results={round.results}
-            full={round.full}
+            scope={round.scope}
+            training={limit !== null}
             elapsed={elapsed}
             newBest={newBest}
             best={best}
             colorOf={colorOf}
-            onPractice={(ids) => startRound(ids, false)}
-            onReplay={() => startRound([...targetIds], true)}
+            onPractice={(ids) => startRound(ids, "practice")}
+            onReplay={() => {
+              const next = dealMap([...targetIds], limit);
+              startRound(next.asked, next.scope);
+            }}
           />
         )}
       </div>

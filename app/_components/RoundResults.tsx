@@ -1,6 +1,7 @@
 import { formatTime, type Best } from "@/lib/best";
 import { COUNTRY_BY_ID } from "@/lib/countries";
 import type { GameId } from "@/lib/games";
+import type { Scope } from "@/lib/training";
 import { swatch } from "./mapClient";
 import type { Tier } from "./MapView";
 import OtherGames from "./OtherGames";
@@ -18,8 +19,10 @@ type Props = {
   /** Country ids in the order they were asked. */
   order: readonly string[];
   results: Readonly<Record<string, Tier>>;
-  /** Whether the round covered the whole map; practice rounds don't count for best results. */
-  full: boolean;
+  /** What the round covered. Only a round of the whole map counts for best results. */
+  scope: Scope;
+  /** Whether the page deals training rounds: then that is what playing again gives. */
+  training: boolean;
   elapsed: number;
   newBest: boolean;
   best: Best | undefined;
@@ -35,7 +38,8 @@ export default function RoundResults({
   areaName,
   order,
   results,
-  full,
+  scope,
+  training,
   elapsed,
   newBest,
   best,
@@ -56,9 +60,13 @@ export default function RoundResults({
       </h2>
       <p className="mt-2 text-sm tabular-nums text-muted">
         {areaName}
-        {!full && ", practice round"} · {formatTime(elapsed)}
+        {scope === "practice" && ", practice round"}
+        {scope === "training" && ", training round"} · {formatTime(elapsed)}
       </p>
-      {full && (newBest || best) && (
+      {scope === "training" && (
+        <p className="mt-1 text-sm text-muted">Not counted towards your best results.</p>
+      )}
+      {scope === "map" && (newBest || best) && (
         <p className="mt-1 text-sm tabular-nums">
           {newBest ? (
             <span className="bg-ink px-1 text-paper">Your best result on this map.</span>
@@ -108,7 +116,7 @@ export default function RoundResults({
             toReview.length > 0 ? "hover:bg-tint" : "bg-ink text-paper"
           }`}
         >
-          Play the whole map again
+          {training ? "Play another training round" : "Play the whole map again"}
         </button>
         <OtherGames game={game} slug={slug} />
       </div>

@@ -3,7 +3,7 @@
 // What the picture games share, with flags and with outlines alike: the
 // round, how an answer is scored, the clock and the best result.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { saveBest, useBestScores, type BestStore } from "@/lib/best";
 import { AREA_BY_SLUG, COUNTRY_BY_ID, countriesOf, type Country } from "@/lib/countries";
 import { readEasy, writeEasy } from "@/lib/easy";
@@ -16,7 +16,9 @@ import {
   type PictureSet,
 } from "@/lib/pictures";
 import { shuffled } from "@/lib/random";
+import { dealMap, type Scope } from "@/lib/training";
 import type { Tier } from "./MapView";
+import { useRoundLimit } from "./TrainingRounds";
 
 /** Wrong answers allowed before the answer is given away, as in the map games. */
 const MAX_WRONG = 3;
@@ -36,8 +38,8 @@ type PictureRound = {
   /** Whether the answer has been given away. Choosing it then only moves on. */
   revealed: boolean;
   results: Record<string, Tier>;
-  /** Whether this round covers the whole map (only those count for best results). */
-  full: boolean;
+  /** What the round covers. Only a round of the whole map counts for best results. */
+  scope: Scope;
   /** The "name" game: whether every country comes with four options instead of the text field. */
   easy: boolean;
   done: boolean;
@@ -53,7 +55,7 @@ export function inkOnly(): string {
 function newRound(
   ids: readonly string[],
   pool: readonly Country[],
-  full: boolean,
+  scope: Scope,
   easy: boolean,
   twinOf: PictureSet["twinOf"],
 ): PictureRound {
@@ -72,7 +74,7 @@ function newRound(
     hinted: false,
     revealed: false,
     results: {},
-    full,
+    scope,
     easy,
     done: false,
   };
@@ -90,6 +92,8 @@ function picturesShown(mode: PictureMode, round: PictureRound, index: number): C
 export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: string) {
   const area = AREA_BY_SLUG.get(slug)!;
   const countries = useMemo(() => countriesOf(area), [area]);
+  const ids = useMemo(() => countries.map((c) => c.id), [countries]);
+  const limit = useRoundLimit();
   const set = PICTURES[kind];
   const { noun, twinOf } = set;
 
@@ -97,25 +101,27 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
   const [elapsed, setElapsed] = useState(0);
   const [note, setNote] = useState<Note | null>(null);
   const [newBest, setNewBest] = useState(false);
+  /** Whether the first round has been dealt. */
+  const dealt = useRef(false);
 
   // The first round is dealt in the browser, once its first pictures are in,
-  // so the clock does not run while a picture loads.
+  // so the clock does not run while a picture loads. Only once: this runs
+  // again each time the page is shown after it was left, and the round that
+  // was in progress then is to be found as it was.
   useEffect(() => {
+    if (dealt.current) return;
     let alive = true;
-    const first = newRound(
-      countries.map((c) => c.id),
-      countries,
-      true,
-      mode === "name" && readEasy(kind),
-      twinOf,
-    );
+    const { asked, scope } = dealMap(ids, limit);
+    const first = newRound(asked, countries, scope, mode === "name" && readEasy(kind), twinOf);
     preloadPictures(kind, picturesShown(mode, first, 0)).then(() => {
-      if (alive) setRound(first);
+      if (!alive) return;
+      dealt.current = true;
+      setRound(first);
     });
     return () => {
       alive = false;
     };
-  }, [countries, kind, mode, twinOf]);
+  }, [countries, ids, limit, kind, mode, twinOf]);
 
   // Fetch the next question's pictures while this one is being answered.
   // Pictures already fetched are not fetched again.
@@ -176,7 +182,7 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
             ? { text: `That was ${target.name}.`, tone: "info" }
             : { text: `Correct: ${target.name}.`, tone: "good" },
         );
-        if (done && round.full) {
+        if (done && round.scope === "map") {
           const first = Object.values(results).filter((t) => t === "first").length;
           setNewBest(saveBest(store, slug, { first, total: round.order.length, ms: elapsed }));
         }
@@ -236,10 +242,10 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
     }
   }, [round, target]);
 
-  /** Deals a new round: the given countries, or the whole map when `full`. */
+  /** Deals a new round of the given countries. */
   const start = useCallback(
-    (ids: readonly string[], full: boolean, easy?: boolean) => {
-      setRound(newRound(ids, countries, full, easy ?? round?.easy ?? false, twinOf));
+    (asked: readonly string[], scope: Scope, easy?: boolean) => {
+      setRound(newRound(asked, countries, scope, easy ?? round?.easy ?? false, twinOf));
       setElapsed(0);
       setNewBest(false);
       setNote(null);
@@ -247,26 +253,22 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
     [countries, round?.easy, twinOf],
   );
 
+  /** Deals a new round of the map: all of it, or a training round. */
   const replay = useCallback(
-    () =>
-      start(
-        countries.map((c) => c.id),
-        true,
-      ),
-    [start, countries],
+    (easy?: boolean) => {
+      const { asked, scope } = dealMap(ids, limit);
+      start(asked, scope, easy);
+    },
+    [start, ids, limit],
   );
 
-  /** Switches the "name" game between typing and four options, and starts the map over. */
+  /** Switches the "name" game between typing and four options, and starts a new round. */
   const setEasy = useCallback(
     (easy: boolean) => {
       writeEasy(kind, easy);
-      start(
-        countries.map((c) => c.id),
-        true,
-        easy,
-      );
+      replay(easy);
     },
-    [start, countries, kind],
+    [replay, kind],
   );
 
   /** A message on the status line that is not about a right or wrong answer. */
@@ -297,7 +299,7 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
     return () => window.removeEventListener("keydown", onKey);
   }, [options, answer]);
 
-  const total = round?.order.length ?? countries.length;
+  const total = round?.order.length ?? limit ?? countries.length;
   const asked = round ? Math.min(round.index + (target ? 1 : 0), total) : 0;
 
   return {
@@ -310,6 +312,8 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
     note,
     newBest,
     best,
+    /** Whether the page deals training rounds. */
+    training: limit !== null,
     total,
     asked,
     answer,

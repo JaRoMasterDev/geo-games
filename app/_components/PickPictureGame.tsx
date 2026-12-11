@@ -7,6 +7,7 @@ import { GAME_BY_ID } from "@/lib/games";
 import { PICTURES, type PictureKind } from "@/lib/pictures";
 import AskedFlag from "./AskedFlag";
 import { headlineSize, picRatio } from "./mapClient";
+import MapTitle from "./MapTitle";
 import type { Tier } from "./MapView";
 import Picture from "./Picture";
 import PictureSheet from "./PictureSheet";
@@ -60,9 +61,7 @@ export default function PickPictureGame({ slug, kind }: { slug: string; kind: Pi
           <span className="hidden sm:inline">All maps</span>
           <span className="sr-only sm:hidden">All maps</span>
         </Link>
-        <h1 className="flex min-w-0 items-center px-3 font-semibold sm:px-4">
-          <span className="truncate">{area.name}</span>
-        </h1>
+        <MapTitle name={area.name} />
         <p className="ml-auto flex shrink-0 items-center border-l border-ink bg-ink px-3 font-medium text-paper sm:px-5">
           {GAME.title}
         </p>
@@ -135,13 +134,14 @@ export default function PickPictureGame({ slug, kind }: { slug: string; kind: Pi
               areaName={area.name}
               order={round.order}
               results={round.results}
-              full={round.full}
+              scope={round.scope}
+              training={game.training}
               elapsed={game.elapsed}
               newBest={game.newBest}
               best={game.best}
               colorOf={inkOnly}
-              onPractice={(ids) => game.start(ids, false)}
-              onReplay={game.replay}
+              onPractice={(ids) => game.start(ids, "practice")}
+              onReplay={() => game.replay()}
             />
           </>
         ) : (
