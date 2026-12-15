@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { useAccount } from "@/lib/account";
 import { formatTime } from "@/lib/best";
@@ -41,13 +41,15 @@ const SHOWN = 50;
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
+/** Which leaderboard is shown. */
+type Choice = { board: Board; slug: string; period: Period };
+
 /**
  * One leaderboard at a time: of one game on one map, for this week, this
  * month or all time. Which one is in the address, so a board can be linked.
  */
 export default function Leaderboard() {
   const params = useSearchParams();
-  const router = useRouter();
   // The page left behind stays in the document, hidden: ids and the name of
   // the boxes cannot be fixed ones.
   const id = useId();
@@ -55,14 +57,29 @@ export default function Leaderboard() {
   const game = params.get("game");
   const map = params.get("map");
   const time = params.get("period");
-  const board: Board = isBoard(game) ? game : "find";
-  const slug = map && AREA_BY_SLUG.has(map) ? map : "world";
-  const period: Period = isPeriod(time) ? time : "week";
+  /** The board the address names. */
+  const named: Choice = {
+    board: isBoard(game) ? game : "find",
+    slug: map && AREA_BY_SLUG.has(map) ? map : "world",
+    period: isPeriod(time) ? time : "week",
+  };
+  const address = boardPath(named.board, named.slug, named.period);
 
-  function show(next: { board?: Board; slug?: string; period?: Period }) {
-    router.replace(boardPath(next.board ?? board, next.slug ?? slug, next.period ?? period), {
-      scroll: false,
-    });
+  // A choice just made is shown at once, not when the address has caught up
+  // with it: until then a box that was ticked would be unticked again for a
+  // moment. It holds for as long as the address is the one it was made at,
+  // and is forgotten once the address has moved on: from then on the address
+  // is what is shown, also when it comes back to where it was.
+  const [picked, setPicked] = useState<{ choice: Choice; at: string } | null>(null);
+  if (picked && picked.at !== address) setPicked(null);
+  const { board, slug, period } = picked && picked.at === address ? picked.choice : named;
+
+  function show(next: Partial<Choice>) {
+    const choice = { board, slug, period, ...next };
+    setPicked({ choice, at: address });
+    // The address is changed here in the browser. Going through the router
+    // would ask the server for a page that is the same for every board.
+    window.history.replaceState(null, "", boardPath(choice.board, choice.slug, choice.period));
   }
 
   const area = AREA_BY_SLUG.get(slug)!;
