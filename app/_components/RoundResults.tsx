@@ -83,7 +83,15 @@ export default function RoundResults({
           )}
         </p>
       )}
-      <RoundSaved game={game} easy={easy} slug={slug} scope={scope} state={saved} />
+      <RoundSaved
+        game={game}
+        easy={easy}
+        slug={slug}
+        scope={scope}
+        first={firstTry}
+        ms={elapsed}
+        state={saved}
+      />
 
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-y border-line py-2 text-sm">
         {(["first", "later", "missed"] as const).map((tier) => (

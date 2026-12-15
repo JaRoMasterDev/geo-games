@@ -5,6 +5,7 @@ import { GAMES, GAME_BY_ID, type GameId, type GameKind } from "@/lib/games";
 import { SOURCE_URL } from "@/lib/site";
 import AccountLine from "./AccountLine";
 import BestBadge from "./BestBadge";
+import BoardNote from "./BoardNote";
 import DisplaySetting from "./DisplaySetting";
 import { LegalLinks } from "./Legal";
 import TrainingSetting from "./TrainingSetting";
@@ -146,7 +147,11 @@ export default function MapIndex({ game }: { game: GameId }) {
         <section
           key={section.id}
           aria-labelledby={`group-${section.id}`}
-          className="grid border-t-2 border-ink lg:grid-cols-[15rem_1fr]"
+          // The world has a note in its margin, under the heading. Two rows,
+          // so the heading keeps its height beside the taller map.
+          className={`grid border-t-2 border-ink lg:grid-cols-[15rem_1fr] ${
+            section.id === "world" ? "lg:grid-rows-[auto_1fr]" : ""
+          }`}
         >
           <div className="py-4 lg:pr-6">
             <h2
@@ -163,7 +168,7 @@ export default function MapIndex({ game }: { game: GameId }) {
           <ul
             className={`mb-10 grid gap-4 sm:gap-5 lg:mt-4 ${
               section.id === "world"
-                ? "max-w-3xl grid-cols-1"
+                ? "max-w-3xl grid-cols-1 lg:col-start-2 lg:row-span-2 lg:row-start-1"
                 : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
             }`}
           >
@@ -171,6 +176,18 @@ export default function MapIndex({ game }: { game: GameId }) {
               <Plate key={area.slug} area={area} game={game} wide={section.id === "world"} />
             ))}
           </ul>
+          {/*
+            Who leads on the map of the whole world in this game: in the
+            margin on a wide screen, under the map on a narrow one, where it
+            moves up into the space the map leaves below itself.
+          */}
+          {section.id === "world" && (
+            <BoardNote
+              game={game}
+              slug={section.areas[0].slug}
+              className="-mt-6 mb-10 lg:col-start-1 lg:row-start-2 lg:mt-0 lg:pr-6"
+            />
+          )}
         </section>
       ))}
 

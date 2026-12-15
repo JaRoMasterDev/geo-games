@@ -423,7 +423,17 @@ export default function NameGame({ slug }: { slug: string }) {
                   )}
                 </p>
               )}
-              <RoundSaved game="name" slug={slug} scope={scope} state={saved} />
+              {/* A round given up before the first name is not kept, and stands nowhere. */}
+              {named.length > 0 && (
+                <RoundSaved
+                  game="name"
+                  slug={slug}
+                  scope={scope}
+                  first={named.length}
+                  ms={elapsed}
+                  state={saved}
+                />
+              )}
               <div className="mt-4 flex flex-col gap-2 text-sm font-semibold">
                 <button
                   type="button"

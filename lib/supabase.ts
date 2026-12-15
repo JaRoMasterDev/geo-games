@@ -49,3 +49,15 @@ export function supabase(): Promise<Client> {
   }
   return client;
 }
+
+/**
+ * A client for the site's own server, where `ONLINE` holds: it is nobody's,
+ * keeps no session, and may read what anybody may read. Made anew each time,
+ * which costs nothing: it opens no connection until it is asked something.
+ */
+export async function publicClient(): Promise<Client> {
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient<Database>(URL, KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
