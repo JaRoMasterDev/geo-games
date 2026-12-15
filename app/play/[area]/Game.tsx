@@ -415,6 +415,7 @@ export default function Game({ slug }: { slug: string }) {
               height={size.height}
               projected={map.projected}
               byId={map.byId}
+              wrap={map.wrap}
               targetIds={targetIds}
               tiers={mode === "quiz" ? (quiz?.results ?? NO_TIERS) : allFound}
               revealId={mode === "quiz" && quiz?.hint === 2 && target ? target.id : null}

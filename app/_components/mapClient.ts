@@ -5,7 +5,15 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Area } from "@/lib/countries";
-import { buildShapes, projectShapes, projectionFor, type ProjectedShape, type Shape } from "@/lib/geo";
+import {
+  buildShapes,
+  projectShapes,
+  projectionFor,
+  wrappingWorldProjection,
+  type ProjectedShape,
+  type Shape,
+  type Wrap,
+} from "@/lib/geo";
 import type { Tier } from "./MapView";
 
 let shapesPromise: Promise<Shape[]> | undefined;
@@ -30,14 +38,18 @@ const CONTROL_STRIP = 56;
 export type ProjectedMap = {
   projected: ProjectedShape[];
   byId: ReadonlyMap<string, ProjectedShape>;
+  /** Set for the world map, which repeats sideways; `null` for a region, which has edges. */
+  wrap: Wrap | null;
 };
 
 /** Projects the shapes for an area into a map box of the given size. */
 export function projectArea(area: Area, shapes: Shape[], size: Size): ProjectedMap {
   const pad = Math.round(Math.min(size.width, size.height) * 0.04);
-  const projection = projectionFor(area, size.width, size.height, pad, CONTROL_STRIP);
+  const { projection, wrap } = area.bounds
+    ? { projection: projectionFor(area, size.width, size.height, pad, CONTROL_STRIP), wrap: null }
+    : wrappingWorldProjection(size.width, size.height, pad, CONTROL_STRIP);
   const projected = projectShapes(shapes, projection).filter((p) => p.d !== "");
-  return { projected, byId: new Map(projected.map((p) => [p.shape.id, p])) };
+  return { projected, byId: new Map(projected.map((p) => [p.shape.id, p])), wrap };
 }
 
 /** Tracks an element's size; later changes are debounced because re-projecting is costly. */

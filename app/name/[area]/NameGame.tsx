@@ -331,6 +331,7 @@ export default function NameGame({ slug }: { slug: string }) {
               height={size.height}
               projected={map.projected}
               byId={map.byId}
+              wrap={map.wrap}
               targetIds={targetIds}
               tiers={tiers}
               revealId={null}

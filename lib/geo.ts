@@ -6,7 +6,9 @@ import {
   geoCircle,
   geoDistance,
   geoEqualEarth,
+  geoEquirectangularRaw,
   geoPath,
+  geoProjection,
   type GeoContext,
   type GeoProjection,
 } from "d3-geo";
@@ -214,14 +216,14 @@ export function projectionFor(
 
   if (!area.bounds) {
     // Whole world: Equal Earth, rotated so the cut runs through the Bering Strait.
-    projection = geoEqualEarth().rotate([-11, 0]);
+    projection = geoEqualEarth().rotate([-WORLD_CENTRE, 0]);
     projection.fitExtent(extent, {
       type: "MultiPoint",
       coordinates: [
-        [-168.9, 0],
-        [190.9, 0],
-        [11, 84],
-        [11, -57],
+        [WORLD_CENTRE - 179.9, 0],
+        [WORLD_CENTRE + 179.9, 0],
+        [WORLD_CENTRE, WORLD_NORTH],
+        [WORLD_CENTRE, WORLD_SOUTH],
       ],
     });
   } else {
@@ -245,6 +247,51 @@ export function projectionFor(
     [0, 0],
     [width, height],
   ]);
+}
+
+/** Where one copy of a map that repeats sideways starts, and how wide it is, in px. */
+export type Wrap = { left: number; width: number };
+
+/** The meridian in the middle of the world map; the cut on the far side runs through the Bering Strait. */
+const WORLD_CENTRE = 11;
+/** The latitudes the world map is fitted to: all the land there is, without Antarctica. */
+const WORLD_NORTH = 84;
+const WORLD_SOUTH = -57;
+
+/**
+ * World map for the game, which can be laid side by side with itself to pan
+ * around the globe without end. Equal Earth can't do that: its left and right
+ * edges bulge, so two copies only meet at the equator. Here every meridian is
+ * a straight vertical line, and one copy ends exactly where the next begins.
+ * The price is that land far from the equator is drawn wider than it is.
+ *
+ * Fitted like `projectionFor`, but only from top to bottom: sideways the map
+ * goes on, so it may fill the whole width.
+ */
+export function wrappingWorldProjection(
+  width: number,
+  height: number,
+  pad = 0,
+  padBottom = 0,
+): { projection: GeoProjection; wrap: Wrap } {
+  const rad = Math.PI / 180;
+  const top = geoEquirectangularRaw(0, WORLD_NORTH * rad)[1];
+  const bottom = geoEquirectangularRaw(0, WORLD_SOUTH * rad)[1];
+  const room = Math.max(height - 2 * pad - padBottom, 1);
+  const scale = Math.min(width / (2 * Math.PI), room / (top - bottom));
+  const period = 2 * Math.PI * scale;
+  const left = (width - period) / 2;
+
+  const projection = geoProjection(geoEquirectangularRaw)
+    .rotate([-WORLD_CENTRE, 0])
+    .scale(scale)
+    .translate([width / 2, (height - padBottom) / 2 + (scale * (top + bottom)) / 2])
+    .clipExtent([
+      [left - 1, 0],
+      [left + period + 1, height],
+    ]);
+
+  return { projection, wrap: { left, width: period } };
 }
 
 /** Minimal SVG path writer that rounds coordinates and drops near-duplicate points. */

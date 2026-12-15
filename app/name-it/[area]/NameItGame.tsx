@@ -322,6 +322,7 @@ export default function NameItGame({ slug }: { slug: string }) {
               height={size.height}
               projected={map.projected}
               byId={map.byId}
+              wrap={map.wrap}
               targetIds={targetIds}
               tiers={round?.results ?? NO_TIERS}
               revealId={null}

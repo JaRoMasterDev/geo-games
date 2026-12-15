@@ -2,7 +2,7 @@
 
 import { select } from "d3-selection";
 import "d3-transition";
-import { zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
+import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from "d3-zoom";
 import {
   Fragment,
   memo,
@@ -14,7 +14,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import type { ProjectedShape, Shape } from "@/lib/geo";
+import type { ProjectedShape, Shape, Wrap } from "@/lib/geo";
 import { MAP_COLORS } from "@/lib/palette";
 
 export type Tier = "first" | "later" | "missed";
@@ -28,12 +28,16 @@ const RING_BELOW_AREA = 2600;
 /** Countries drawn smaller than this (px²) are labelled above the shape, not on it. */
 const LABEL_ABOVE_BELOW_AREA = 400;
 const MAX_ZOOM = 16;
+/** A copy of a repeating map is drawn from this far (px) outside the view, for the marks that reach past its edge. */
+const COPY_MARGIN = 48;
 
 type Props = {
   width: number;
   height: number;
   projected: ProjectedShape[];
   byId: ReadonlyMap<string, ProjectedShape>;
+  /** Set when the map repeats sideways: it can then be dragged left and right without end. */
+  wrap?: Wrap | null;
   targetIds: ReadonlySet<string>;
   tiers: Readonly<Record<string, Tier>>;
   /** Country that is being given away (flashes until clicked). */
@@ -119,11 +123,39 @@ const TargetLayer = memo(function TargetLayer({ projected, targetIds, ...state }
   );
 });
 
+/** Remainder that is never negative. */
+function mod(n: number, by: number) {
+  return ((n % by) + by) % by;
+}
+
+/**
+ * Animates the view back to its starting position. A map that repeats is
+ * first moved, unseen, to the copy nearest to the start, so the way back is
+ * never longer than half a turn around the world.
+ */
+function animateHome(
+  svg: SVGSVGElement,
+  behavior: ZoomBehavior<SVGSVGElement, unknown>,
+  width: number,
+  period: number | null,
+) {
+  const selection = select(svg);
+  if (period) {
+    const t = zoomTransform(svg);
+    const turns = Math.round(((width / 2 - t.x) / t.k - width / 2) / period);
+    if (turns !== 0) {
+      selection.call(behavior.transform, zoomIdentity.translate(t.x + turns * period * t.k, t.y).scale(t.k));
+    }
+  }
+  selection.transition().duration(350).call(behavior.transform, zoomIdentity);
+}
+
 export default function MapView({
   width,
   height,
   projected,
   byId,
+  wrap = null,
   targetIds,
   tiers,
   revealId,
@@ -143,7 +175,7 @@ export default function MapView({
   const { k } = view;
   // Pattern ids must be unique: a hidden, previously visited map can still be in the document.
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-
+  const period = wrap?.width ?? null;
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -154,9 +186,10 @@ export default function MapView({
         [0, 0],
         [width, height],
       ])
+      // A map that repeats has no left or right end to stop at.
       .translateExtent([
-        [0, 0],
-        [width, height],
+        [period ? -Infinity : 0, 0],
+        [period ? Infinity : width, height],
       ])
       .clickDistance(5)
       .on("zoom", (event) => {
@@ -172,14 +205,14 @@ export default function MapView({
       selection.on(".zoom", null);
       zoomRef.current = null;
     };
-  }, [width, height]);
+  }, [width, height, period]);
 
   useEffect(() => {
     const svg = svgRef.current;
     const behavior = zoomRef.current;
     if (!svg || !behavior || resetKey === 0) return;
-    select(svg).transition().duration(350).call(behavior.transform, zoomIdentity);
-  }, [resetKey]);
+    animateHome(svg, behavior, width, period);
+  }, [resetKey, width, period]);
 
   function zoomBy(factor: number) {
     const svg = svgRef.current;
@@ -192,7 +225,7 @@ export default function MapView({
     const svg = svgRef.current;
     const behavior = zoomRef.current;
     if (!svg || !behavior) return;
-    select(svg).transition().duration(350).call(behavior.transform, zoomIdentity);
+    animateHome(svg, behavior, width, period);
   }
 
   function shapeAt(target: EventTarget): Shape | null {
@@ -230,6 +263,27 @@ export default function MapView({
   const ringed = [revealId, selectedId]
     .map((id) => (id ? byId.get(id) : undefined))
     .filter((p): p is ProjectedShape => !!p?.anchor && p.area < RING_BELOW_AREA);
+
+  // A map that repeats is drawn once for every copy that is in view. Each
+  // entry is how many map widths a copy is moved sideways. Its key is the same
+  // for as long as it stays in view, so panning never builds a copy twice.
+  let turns = [0];
+  let slots = 1;
+  if (wrap) {
+    const first = Math.floor(((-view.x - COPY_MARGIN) / k - wrap.left) / wrap.width);
+    const last = Math.floor(((width - view.x + COPY_MARGIN) / k - wrap.left) / wrap.width);
+    turns = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    slots = Math.ceil((width + 2 * COPY_MARGIN) / wrap.width) + 1;
+  }
+  const copies = turns.map((turn) => ({ key: mod(turn, slots), dx: turn * (period ?? 0) }));
+  const offsets = copies.map((copy) => copy.dx);
+  // The hint circle and the rings are wider than the margin: the copy before
+  // the first and the one after the last can reach into view with them.
+  const reach = wrap
+    ? [offsets[0] - wrap.width, ...offsets, offsets[offsets.length - 1] + wrap.width]
+    : offsets;
+  const shadeLeft = wrap ? wrap.left + reach[0] : 0;
+  const shadeRight = wrap ? wrap.left + reach[reach.length - 1] + wrap.width : width;
 
   return (
     <div className="absolute inset-0">
@@ -278,75 +332,97 @@ export default function MapView({
         <rect className="map-sea" width={width} height={height} />
         <rect fill={`url(#${uid}-sea)`} width={width} height={height} />
         <g transform={`translate(${view.x},${view.y}) scale(${k})`}>
-          <ContextLayer projected={projected} targetIds={targetIds} />
-          <TargetLayer projected={projected} targetIds={targetIds} {...state} />
+          {copies.map(({ key, dx }) => (
+            <g key={key} transform={dx ? `translate(${dx},0)` : undefined}>
+              <ContextLayer projected={projected} targetIds={targetIds} />
+              <TargetLayer projected={projected} targetIds={targetIds} {...state} />
+            </g>
+          ))}
 
-          <g>
-            {markers.map((p) => {
-              const id = p.shape.id;
-              const [cx, cy] = p.anchor!;
-              return (
-                <g key={flash?.id === id ? `${id}:${flash.key}` : id} data-id={id}>
-                  <circle className="marker-hit" cx={cx} cy={cy} r={14 / k} />
-                  <circle
-                    className={`marker${stateClass(id, state)}`}
-                    style={stateStyle(p.shape, state)}
-                    cx={cx}
-                    cy={cy}
-                    r={6 / k}
-                  />
-                </g>
-              );
-            })}
-          </g>
+          {copies.map(({ key, dx }) => (
+            <g key={key} transform={dx ? `translate(${dx},0)` : undefined}>
+              {markers.map((p) => {
+                const id = p.shape.id;
+                const [cx, cy] = p.anchor!;
+                return (
+                  <g key={flash?.id === id ? `${id}:${flash.key}` : id} data-id={id}>
+                    <circle className="marker-hit" cx={cx} cy={cy} r={14 / k} />
+                    <circle
+                      className={`marker${stateClass(id, state)}`}
+                      style={stateStyle(p.shape, state)}
+                      cx={cx}
+                      cy={cy}
+                      r={6 / k}
+                    />
+                  </g>
+                );
+              })}
+            </g>
+          ))}
 
           {spot && (
             <path
               className="map-shade"
               d={
-                `M0,0H${width}V${height}H0Z` +
-                `M${spot.x - spot.r},${spot.y}` +
-                `a${spot.r},${spot.r} 0 1,0 ${spot.r * 2},0` +
-                `a${spot.r},${spot.r} 0 1,0 ${-spot.r * 2},0Z`
+                `M${shadeLeft},0H${shadeRight}V${height}H${shadeLeft}Z` +
+                reach
+                  .map(
+                    (dx) =>
+                      `M${spot.x + dx - spot.r},${spot.y}` +
+                      `a${spot.r},${spot.r} 0 1,0 ${spot.r * 2},0` +
+                      `a${spot.r},${spot.r} 0 1,0 ${-spot.r * 2},0Z`,
+                  )
+                  .join("")
               }
             />
           )}
 
-          {ringed.map((p) => (
-            <circle
-              key={p.shape.id}
-              className="map-ring"
-              cx={p.anchor![0]}
-              cy={p.anchor![1]}
-              r={Math.max(p.radius + 10 / k, 18 / k)}
-            />
-          ))}
+          {ringed.map((p) =>
+            reach.map((dx) => (
+              <circle
+                key={`${p.shape.id}:${dx}`}
+                className="map-ring"
+                cx={p.anchor![0] + dx}
+                cy={p.anchor![1]}
+                r={Math.max(p.radius + 10 / k, 18 / k)}
+              />
+            )),
+          )}
 
           {labels.map((label) => {
             const p = byId.get(label.id);
             if (!p?.anchor) return null;
+            const [ax, ay] = p.anchor;
             // Small shapes get their label above them so it doesn't cover them.
             const above =
               p.area * k * k < LABEL_ABOVE_BELOW_AREA ? Math.min(p.radius * k, 14) + 16 : 0;
-            // Nudge the label sideways if it would run off the edge of the map.
             const half = label.text.length * 3.6 + 8;
-            const screenX = view.x + p.anchor[0] * k;
-            const shift =
-              Math.min(Math.max(screenX, half), Math.max(width - half, half)) - screenX;
-            return (
-              <g
-                key={label.id}
-                transform={`translate(${p.anchor[0]},${p.anchor[1]}) scale(${1 / k})`}
-              >
-                <text
-                  className={`map-label${label.tone === "bad" ? " tone-bad" : ""}`}
-                  x={shift}
-                  y={-above}
+            const screenX = (dx: number) => view.x + (ax + dx) * k;
+            // Every copy of the country that is in view gets the label. When
+            // none is, the nearest one does: its label then waits at the edge.
+            let shown = offsets.filter((dx) => screenX(dx) >= 0 && screenX(dx) <= width);
+            if (shown.length === 0) {
+              shown = [period ? Math.round(((width / 2 - view.x) / k - ax) / period) * period : 0];
+            }
+            return shown.map((dx) => {
+              // Nudge the label sideways if it would run off the edge of the map.
+              const x = screenX(dx);
+              const shift = Math.min(Math.max(x, half), Math.max(width - half, half)) - x;
+              return (
+                <g
+                  key={`${label.id}:${dx}`}
+                  transform={`translate(${ax + dx},${ay}) scale(${1 / k})`}
                 >
-                  {label.text}
-                </text>
-              </g>
-            );
+                  <text
+                    className={`map-label${label.tone === "bad" ? " tone-bad" : ""}`}
+                    x={shift}
+                    y={-above}
+                  >
+                    {label.text}
+                  </text>
+                </g>
+              );
+            });
           })}
         </g>
       </svg>
