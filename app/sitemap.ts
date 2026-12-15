@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { AREAS } from "@/lib/countries";
 import { GAMES } from "@/lib/games";
+import { HAS_OPERATOR, LEGAL_PATHS } from "@/lib/operator";
 import { SITE_URL } from "@/lib/site";
 import { ONLINE } from "@/lib/supabase";
 
@@ -22,5 +23,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const boards = ONLINE
     ? [{ url: `${SITE_URL}/leaderboards`, changeFrequency: "daily" as const, priority: 0.5 }]
     : [];
-  return [...games, ...boards];
+  // The privacy notice and the terms, on a site that says who runs it. The
+  // legal notice is not for search engines.
+  const legal = HAS_OPERATOR
+    ? [LEGAL_PATHS.privacy, ...(ONLINE ? [LEGAL_PATHS.terms] : [])].map((path) => ({
+        url: `${SITE_URL}${path}`,
+        changeFrequency: "yearly" as const,
+        priority: 0.2,
+      }))
+    : [];
+  return [...games, ...boards, ...legal];
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import AccountLine from "./AccountLine";
+import { LegalLinks } from "./Legal";
 
 /**
  * A page that is not a game and not the map list: the way back, the account
@@ -21,6 +22,9 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
         {title}
       </h1>
       {children}
+      <footer className="border-t-2 border-ink pt-4 text-sm text-muted empty:hidden">
+        <LegalLinks />
+      </footer>
     </main>
   );
 }

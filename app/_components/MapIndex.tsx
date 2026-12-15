@@ -6,6 +6,7 @@ import { SOURCE_URL } from "@/lib/site";
 import AccountLine from "./AccountLine";
 import BestBadge from "./BestBadge";
 import DisplaySetting from "./DisplaySetting";
+import { LegalLinks } from "./Legal";
 import TrainingSetting from "./TrainingSetting";
 
 /** The three kinds of game, as the menu groups them. */
@@ -181,6 +182,9 @@ export default function MapIndex({ game }: { game: GameId }) {
           source code on GitHub
         </a>
         .
+        <span className="mt-2 block empty:hidden">
+          <LegalLinks />
+        </span>
       </footer>
     </main>
   );

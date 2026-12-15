@@ -129,7 +129,9 @@ Google" locally as well, see `supabase/.env.example`.
 
 For a hosted site:
 
-1. Create a Supabase project.
+1. Create a Supabase project, in a region of the European Union if the site
+   is for people there, and set `NEXT_PUBLIC_DATABASE_PLACE` to say where
+   (for example `Frankfurt, Germany`).
 2. In the Google Cloud console, create an OAuth client with
    `https://<project-ref>.supabase.co/auth/v1/callback` as an authorised
    redirect URI.
@@ -164,6 +166,25 @@ built on Vercel; a copy hosted anywhere else collects nothing.
 If you host your own copy, set `NEXT_PUBLIC_SITE_URL` to its address (for
 example `https://maps.example.org`) when building. Canonical links, the sitemap
 and the social preview use it.
+
+### Legal pages
+
+The site has a privacy notice (`/privacy`), a legal notice (`/legal-notice`,
+the German Impressum) and, where it has accounts, terms of use (`/terms`).
+They need to say who runs the site, which is not in the code: set
+`NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_OPERATOR_ADDRESS` (lines parted by
+semicolons) and `NEXT_PUBLIC_OPERATOR_EMAIL` when building, as in
+`.env.example`. Without them the three pages and the links to them are left
+out, which is fine on your own machine and not for a public site.
+
+The texts describe what this code does: the parts about Vercel are shown when
+the site is built on Vercel, the parts about accounts when Supabase is set
+up, and `NEXT_PUBLIC_DATABASE_PLACE` says where the database is. They were
+written for a site run by a private person in Germany and are no legal
+advice. If you run a copy, read them, and change them where your site
+differs: another host, another country, a company, or anything added that
+handles data. Whoever changes what the site stores or whom it talks to
+changes `app/privacy/page.tsx` with it.
 
 ## How it is built
 
@@ -202,6 +223,8 @@ Tailwind CSS. Maps are drawn as SVG with [d3-geo](https://d3js.org/d3-geo) and
 | `app/account/`       | Signing in, the username, stats, history, deleting the account    |
 | `app/leaderboards/`  | The leaderboards                                                  |
 | `app/api/account/`   | Deletes an account, the one thing the server does for accounts    |
+| `app/privacy/`, `app/legal-notice/`, `app/terms/` | The legal pages                      |
+| `lib/operator.ts`    | Who runs the site, read from the environment                      |
 | `supabase/`          | Database migrations, tests, seed data and local configuration     |
 
 `AGENTS.md` is written by Next.js for coding agents and is kept in the repo

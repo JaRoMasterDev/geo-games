@@ -26,6 +26,7 @@ import {
   type HistoryRow,
   type Totals,
 } from "@/lib/rounds";
+import { HAS_OPERATOR, LEGAL_PATHS } from "@/lib/operator";
 import { LOCAL_STACK } from "@/lib/supabase";
 import { TEST_PLAYERS } from "@/lib/testPlayers";
 import { swatch } from "../_components/mapClient";
@@ -86,6 +87,15 @@ function WhatIsKept() {
         say, a fingerprint of the Google account is kept, from which nothing about it can be read
         back. An account made with the same Google account then stays off them.
       </p>
+      {HAS_OPERATOR && (
+        <p>
+          All of it, with who is involved and what your rights are, is in the{" "}
+          <Link href={LEGAL_PATHS.privacy} className={LINK}>
+            privacy notice
+          </Link>
+          .
+        </p>
+      )}
     </div>
   );
 }
@@ -176,6 +186,19 @@ function SignedOut() {
           {failed && (
             <p className="text-sm font-medium text-bad" role="status">
               Signing in did not work. Try again.
+            </p>
+          )}
+          {HAS_OPERATOR && (
+            <p className="max-w-2xl text-sm text-muted">
+              An account comes with{" "}
+              <Link href={LEGAL_PATHS.terms} className={`text-ink ${LINK}`}>
+                terms of use
+              </Link>
+              , which you accept by signing in. What happens with your data is in the{" "}
+              <Link href={LEGAL_PATHS.privacy} className={`text-ink ${LINK}`}>
+                privacy notice
+              </Link>
+              .
             </p>
           )}
         </div>
