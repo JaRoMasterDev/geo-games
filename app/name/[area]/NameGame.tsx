@@ -19,7 +19,9 @@ import { dealMap } from "@/lib/training";
 import MapTitle from "../../_components/MapTitle";
 import MapView, { type MapLabel, type Tier } from "../../_components/MapView";
 import OtherGames from "../../_components/OtherGames";
+import RoundSaved from "../../_components/RoundSaved";
 import { useRoundLimit } from "../../_components/TrainingRounds";
+import { useRoundSaver } from "../../_components/useRoundSaver";
 import {
   headlineSize,
   loadShapes,
@@ -62,11 +64,15 @@ export default function NameGame({ slug }: { slug: string }) {
   const [gaveUp, setGaveUp] = useState(false);
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [input, setInput] = useState("");
+  /** Whether the player began typing before the map was drawn. */
+  const [early, setEarly] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [note, setNote] = useState<Note | null>(null);
   const [labels, setLabels] = useState<MapLabel[]>(NO_LABELS);
   const [resetKey, setResetKey] = useState(0);
   const [newBest, setNewBest] = useState(false);
+  const { state: saved, save, reset: forget } = useRoundSaver();
+  const scope = training ? "training" : "map";
 
   const [boxRef, size] = useElementSize<HTMLDivElement>();
   const best = useBestScores("name")[slug];
@@ -98,7 +104,9 @@ export default function NameGame({ slug }: { slug: string }) {
 
   const namedSet = useMemo(() => new Set(named), [named]);
   const finished = gaveUp || named.length === total;
-  const playing = !!map && !finished;
+  // The text field is there before the map is, and takes names. Whoever
+  // starts typing then is playing, and their time is not the shorter for it.
+  const playing = (!!map || early) && !finished;
 
   // Named countries are coloured in; after giving up, the rest appear dotted.
   const tiers = useMemo(() => {
@@ -110,7 +118,8 @@ export default function NameGame({ slug }: { slug: string }) {
     return out;
   }, [named, gaveUp, targetIds]);
 
-  // The clock runs from the moment the map is up until the round ends.
+  // The clock runs from the moment the map is up, or the first key if that
+  // comes sooner, until the round ends.
   useEffect(() => {
     if (!playing) return;
     let last = performance.now();
@@ -133,6 +142,21 @@ export default function NameGame({ slug }: { slug: string }) {
     }
   }, []);
 
+  /** Saves the round as it ended: the countries named count as got, the rest as not guessed. */
+  const saveRound = useCallback(
+    (namedIds: readonly string[]) => {
+      save({
+        game: "name",
+        slug,
+        scope,
+        order: countries.map((c) => c.id),
+        results: Object.fromEntries(namedIds.map((id) => [id, "first" as const])),
+        ms: elapsed,
+      });
+    },
+    [save, slug, scope, countries, elapsed],
+  );
+
   const accept = useCallback(
     (country: Country) => {
       const next = [...named, country.id];
@@ -142,14 +166,16 @@ export default function NameGame({ slug }: { slug: string }) {
       if (next.length === total) {
         setResetKey((n) => n + 1);
         if (!training) setNewBest(saveBest("name", slug, { first: total, total, ms: elapsed }));
+        saveRound(next);
       }
     },
-    [named, total, training, announce, slug, elapsed],
+    [named, total, training, announce, slug, elapsed, saveRound],
   );
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const value = event.target.value;
     setInput(value);
+    setEarly(true);
     setConfirmGiveUp(false);
     // Take a name the moment it is complete, unless it could still turn into
     // a longer one ("Niger" while Nigeria is open): then Enter decides.
@@ -202,6 +228,8 @@ export default function NameGame({ slug }: { slug: string }) {
     if (named.length > 0 && !training) {
       setNewBest(saveBest("name", slug, { first: named.length, total, ms: elapsed }));
     }
+    // A round given up before the first name is not one to keep.
+    if (named.length > 0) saveRound(named);
   }
 
   function restart() {
@@ -213,6 +241,7 @@ export default function NameGame({ slug }: { slug: string }) {
     setInput("");
     setElapsed(0);
     setNewBest(false);
+    forget();
     setResetKey((n) => n + 1);
     announce(null);
     // The input is back on screen after this render.
@@ -394,6 +423,7 @@ export default function NameGame({ slug }: { slug: string }) {
                   )}
                 </p>
               )}
+              <RoundSaved game="name" slug={slug} scope={scope} state={saved} />
               <div className="mt-4 flex flex-col gap-2 text-sm font-semibold">
                 <button
                   type="button"

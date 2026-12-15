@@ -2,10 +2,11 @@ import type { MetadataRoute } from "next";
 import { AREAS } from "@/lib/countries";
 import { GAMES } from "@/lib/games";
 import { SITE_URL } from "@/lib/site";
+import { ONLINE } from "@/lib/supabase";
 
-/** Every page: the map list of each game, and each game on each map. */
+/** Every page: the map list of each game, each game on each map, and the leaderboards. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return GAMES.flatMap((game) => [
+  const games = GAMES.flatMap((game) => [
     {
       url: `${SITE_URL}${game.indexPath === "/" ? "" : game.indexPath}`,
       changeFrequency: "monthly" as const,
@@ -17,4 +18,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     })),
   ]);
+  // The leaderboards, on a site that has them. The account page is not for search engines.
+  const boards = ONLINE
+    ? [{ url: `${SITE_URL}/leaderboards`, changeFrequency: "daily" as const, priority: 0.5 }]
+    : [];
+  return [...games, ...boards];
 }

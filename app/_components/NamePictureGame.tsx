@@ -231,6 +231,7 @@ export default function NamePictureGame({ slug, kind }: { slug: string; kind: Pi
               game={GAME.id}
               slug={slug}
               areaName={round.easy ? `${area.name}, easy` : area.name}
+              easy={round.easy}
               order={round.order}
               results={round.results}
               scope={round.scope}
@@ -238,6 +239,7 @@ export default function NamePictureGame({ slug, kind }: { slug: string; kind: Pi
               elapsed={game.elapsed}
               newBest={game.newBest}
               best={game.best}
+              saved={game.saved}
               colorOf={inkOnly}
               onPractice={(ids) => {
                 setInput("");

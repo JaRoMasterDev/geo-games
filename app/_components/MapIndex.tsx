@@ -3,6 +3,7 @@ import { AREAS, COUNTRIES, GROUPS, countriesOf, type Area } from "@/lib/countrie
 import { hasDisplay } from "@/lib/display";
 import { GAMES, GAME_BY_ID, type GameId, type GameKind } from "@/lib/games";
 import { SOURCE_URL } from "@/lib/site";
+import AccountLine from "./AccountLine";
 import BestBadge from "./BestBadge";
 import DisplaySetting from "./DisplaySetting";
 import TrainingSetting from "./TrainingSetting";
@@ -76,6 +77,7 @@ export default function MapIndex({ game }: { game: GameId }) {
 
   return (
     <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-16 sm:px-8">
+      <AccountLine />
       <header className="grid gap-x-10 gap-y-4 py-8 sm:py-12 lg:grid-cols-[1fr_22rem] lg:items-end">
         <h1 className="font-stretch-extra-condensed text-7xl font-black leading-[0.85] sm:text-9xl">
           Country

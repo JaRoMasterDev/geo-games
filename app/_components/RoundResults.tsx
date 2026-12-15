@@ -5,6 +5,8 @@ import type { Scope } from "@/lib/training";
 import { swatch } from "./mapClient";
 import type { Tier } from "./MapView";
 import OtherGames from "./OtherGames";
+import RoundSaved from "./RoundSaved";
+import type { SaveState } from "./useRoundSaver";
 
 const TIER_LABEL: Record<Tier, string> = {
   first: "First try",
@@ -26,6 +28,10 @@ type Props = {
   elapsed: number;
   newBest: boolean;
   best: Best | undefined;
+  /** Whether the round was played in the easy mode of a game that has one. */
+  easy?: boolean;
+  /** What became of the round in the player's account. */
+  saved: SaveState;
   colorOf: (id: string) => string;
   onPractice: (ids: string[]) => void;
   onReplay: () => void;
@@ -43,6 +49,8 @@ export default function RoundResults({
   elapsed,
   newBest,
   best,
+  easy = false,
+  saved,
   colorOf,
   onPractice,
   onReplay,
@@ -75,6 +83,7 @@ export default function RoundResults({
           )}
         </p>
       )}
+      <RoundSaved game={game} easy={easy} slug={slug} scope={scope} state={saved} />
 
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-y border-line py-2 text-sm">
         {(["first", "later", "missed"] as const).map((tier) => (

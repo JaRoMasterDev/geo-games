@@ -19,6 +19,7 @@ import { shuffled } from "@/lib/random";
 import { dealMap, type Scope } from "@/lib/training";
 import type { Tier } from "./MapView";
 import { useRoundLimit } from "./TrainingRounds";
+import { useRoundSaver } from "./useRoundSaver";
 
 /** Wrong answers allowed before the answer is given away, as in the map games. */
 const MAX_WRONG = 3;
@@ -101,6 +102,7 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
   const [elapsed, setElapsed] = useState(0);
   const [note, setNote] = useState<Note | null>(null);
   const [newBest, setNewBest] = useState(false);
+  const { state: saved, save, reset: forget } = useRoundSaver();
   /** Whether the first round has been dealt. */
   const dealt = useRef(false);
 
@@ -186,6 +188,17 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
           const first = Object.values(results).filter((t) => t === "first").length;
           setNewBest(saveBest(store, slug, { first, total: round.order.length, ms: elapsed }));
         }
+        if (done) {
+          save({
+            game: set.games[mode],
+            easy: mode === "name" && round.easy,
+            slug,
+            scope: round.scope,
+            order: round.order,
+            results,
+            ms: elapsed,
+          });
+        }
         return;
       }
 
@@ -220,7 +233,7 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
         });
       }
     },
-    [round, target, mode, noun, twinOf, store, slug, elapsed],
+    [round, target, mode, noun, twinOf, store, slug, elapsed, set, save],
   );
 
   /** The "name" game: first shows the four options, then gives the answer away. */
@@ -248,9 +261,10 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
       setRound(newRound(asked, countries, scope, easy ?? round?.easy ?? false, twinOf));
       setElapsed(0);
       setNewBest(false);
+      forget();
       setNote(null);
     },
-    [countries, round?.easy, twinOf],
+    [countries, round?.easy, twinOf, forget],
   );
 
   /** Deals a new round of the map: all of it, or a training round. */
@@ -312,6 +326,8 @@ export function usePictureRound(kind: PictureKind, mode: PictureMode, slug: stri
     note,
     newBest,
     best,
+    /** What became of the finished round in the player's account. */
+    saved,
     /** Whether the page deals training rounds. */
     training: limit !== null,
     total,

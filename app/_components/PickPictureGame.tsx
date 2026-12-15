@@ -139,6 +139,7 @@ export default function PickPictureGame({ slug, kind }: { slug: string; kind: Pi
               elapsed={game.elapsed}
               newBest={game.newBest}
               best={game.best}
+              saved={game.saved}
               colorOf={inkOnly}
               onPractice={(ids) => game.start(ids, "practice")}
               onReplay={() => game.replay()}

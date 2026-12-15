@@ -25,6 +25,7 @@ import {
 } from "../../_components/mapClient";
 import ProgressStrip from "../../_components/ProgressStrip";
 import RoundResults from "../../_components/RoundResults";
+import { useRoundSaver } from "../../_components/useRoundSaver";
 import { useRoundLimit } from "../../_components/TrainingRounds";
 import { useAsked } from "../../_components/useAsked";
 
@@ -84,6 +85,7 @@ export default function Game({ slug }: { slug: string }) {
   const [flash, setFlash] = useState<{ id: string; key: number } | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [newBest, setNewBest] = useState(false);
+  const { state: saved, save, reset: forget } = useRoundSaver();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hovered, setHovered] = useState<Shape | null>(null);
 
@@ -162,11 +164,12 @@ export default function Game({ slug }: { slug: string }) {
       setElapsed(0);
       setFlash(null);
       setNewBest(false);
+      forget();
       setMode("quiz");
       setResetKey((n) => n + 1);
       announce(null);
     },
-    [announce],
+    [announce, forget],
   );
 
   const giveHint = useCallback(() => {
@@ -212,6 +215,7 @@ export default function Game({ slug }: { slug: string }) {
             const first = Object.values(results).filter((t) => t === "first").length;
             setNewBest(saveBest("find", slug, { first, total: quiz.order.length, ms: elapsed }));
           }
+          save({ game: "find", slug, scope: quiz.scope, order: quiz.order, results, ms: elapsed });
         }
         return;
       }
@@ -245,7 +249,7 @@ export default function Game({ slug }: { slug: string }) {
         [{ id, text: shape.name, tone: "bad" }],
       );
     },
-    [quiz, target, targetIds, announce, slug, elapsed],
+    [quiz, target, targetIds, announce, slug, elapsed, save],
   );
 
   const pickInExplore = useCallback((shape: Shape) => {
@@ -462,6 +466,7 @@ export default function Game({ slug }: { slug: string }) {
             elapsed={elapsed}
             newBest={newBest}
             best={best}
+            saved={saved}
             colorOf={colorOf}
             onPractice={(ids) => startRound(ids, "practice")}
             onReplay={() => {

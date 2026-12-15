@@ -55,12 +55,20 @@ countries.
   would shrink the rest to a speck. Atoll states are drawn as dots.
 - Best results are kept per game and map in the browser's local storage, for
   rounds of the whole map only.
-  There are no accounts, and your results never leave your browser.
+- Accounts are optional. Without one the games are the same, and your results
+  never leave your browser. Signed in with Google, under a username you
+  choose, every round of a whole map and every training round you finish is
+  kept: you get a history, stats down to each country (which ones you miss
+  most), and a place on the leaderboards.
+- A leaderboard for each game on each map, for this week, this month and all
+  time. A player's best round of the whole map counts: the most countries on
+  the first try, then the shortest time. Easy mode has boards of its own.
+  Weeks begin on Monday and months on the 1st, at 00:00 UTC.
 - Light and dark colour schemes, and a layout that works on phones.
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org) 20.9 or newer.
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
 npm install
@@ -79,6 +87,74 @@ Other commands:
 | `npx tsc --noEmit` | Type-check                 |
 
 Every page is prerendered, so the app can be hosted anywhere Next.js runs.
+Started like this, the site has no accounts, history or leaderboards: those
+need Supabase, as described next, and everything else works without it.
+
+### Accounts and leaderboards
+
+Accounts, rounds and leaderboards live in [Supabase](https://supabase.com).
+The site talks to it from the browser, so pages stay prerendered. The
+database's side of it is in `supabase/`: tables, row level security and the
+functions that check and store a round.
+
+To run it on your machine you need [Docker](https://www.docker.com). The
+Supabase CLI comes with `npm install`.
+
+```bash
+npm run db:start
+cp .env.example .env.local
+```
+
+`db:start` prints an API URL, a publishable key and a secret key. Put them
+into `.env.local`, then start `npm run dev` on port 3220, which is where the
+local stack expects the site:
+
+```bash
+npm run dev -- --port 3220
+```
+
+The local stack has test players, made by `supabase/seed.sql`: the account
+page offers to sign in as one of them when Supabase is a local address. They
+come with rounds, so the leaderboards are not empty. To try "Sign in with
+Google" locally as well, see `supabase/.env.example`.
+
+| Command            | What it does                                              |
+| ------------------ | --------------------------------------------------------- |
+| `npm run db:start` | Start the local Supabase stack                            |
+| `npm run db:stop`  | Stop it                                                   |
+| `npm run db:reset` | Rebuild the local database from the migrations and seed   |
+| `npm run db:test`  | Run the database tests in `supabase/tests/`               |
+| `npm run db:types` | Rewrite `lib/database.types.ts` from the local database   |
+| `npm run db:maps`  | Check that the maps in the database match `lib/countries.ts` |
+
+For a hosted site:
+
+1. Create a Supabase project.
+2. In the Google Cloud console, create an OAuth client with
+   `https://<project-ref>.supabase.co/auth/v1/callback` as an authorised
+   redirect URI.
+3. In the Supabase dashboard, enable the Google provider with that client,
+   set the site URL to the address of your site, add `<your site>/account` to
+   the redirect URLs, and leave email sign-in off.
+4. Push the database: `npx supabase link --project-ref <project-ref>`, then
+   `npx supabase db push --remote`.
+5. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
+   `SUPABASE_SECRET_KEY` where the site is built and run. The secret key is
+   used by the server for one thing, deleting an account, and must not be
+   public.
+
+Scores are worked out in the browser. The database refuses rounds that cannot
+have been played (the wrong number of countries, an impossible time), but it
+cannot prove that a round was played. To take a player off the leaderboards,
+set `hidden` on their row in the `profiles` table. That holds even if they
+delete the account and come back with the same Google account: while a player
+is hidden, a hash of Google's id for their account is kept in
+`hidden_accounts`, and a new profile of the same Google account starts out
+hidden. Setting `hidden` back to false removes the hash.
+
+A leaderboard is worked out from the rounds each time it is asked for, which
+is fast for thousands of rounds on a board and slows down in the hundreds of
+thousands. The migration says what to do should a board get there.
 
 The hosted site counts page views with
 [Vercel Web Analytics](https://vercel.com/docs/analytics), which uses no
@@ -107,6 +183,9 @@ Tailwind CSS. Maps are drawn as SVG with [d3-geo](https://d3js.org/d3-geo) and
 | `lib/outlines.ts`    | Outline addresses                                                 |
 | `lib/outlineSvg.ts`  | Draws a country's outline and decides which of its parts are in it |
 | `lib/site.ts`        | Site name, address and page metadata                              |
+| `lib/supabase.ts`    | The connection to Supabase, and whether the site has accounts     |
+| `lib/account.ts`     | Who is signed in, signing in and out, the username                |
+| `lib/rounds.ts`      | Saving a round, and reading history, stats and leaderboards       |
 | `lib/shareImage.tsx` | Draws the pictures shown when a link is shared                    |
 | `app/_components/`   | The map view and the pieces the games share                       |
 | `app/play/`          | Find it                                                           |
@@ -120,6 +199,10 @@ Tailwind CSS. Maps are drawn as SVG with [d3-geo](https://d3js.org/d3-geo) and
 | `app/outline/`       | The outline images of the shape games, prerendered as SVG         |
 | `app/thumb/`         | The small map images on the front page, prerendered as SVG        |
 | `app/share/`         | The picture shown when a game on one map is shared                |
+| `app/account/`       | Signing in, the username, stats, history, deleting the account    |
+| `app/leaderboards/`  | The leaderboards                                                  |
+| `app/api/account/`   | Deletes an account, the one thing the server does for accounts    |
+| `supabase/`          | Database migrations, tests, seed data and local configuration     |
 
 `AGENTS.md` is written by Next.js for coding agents and is kept in the repo
 because `next dev` re-creates it.
@@ -151,7 +234,8 @@ nor the borders are a statement on any territorial dispute.
 ## Contributing
 
 Issues and pull requests are welcome. Before opening a pull request, please
-run `npm run lint`, `npx tsc --noEmit` and `npm run build`.
+run `npm run lint`, `npx tsc --noEmit` and `npm run build`, and
+`npm run db:test` if you changed anything in `supabase/`.
 
 ## License
 

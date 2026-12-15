@@ -26,6 +26,7 @@ import {
 } from "../../_components/mapClient";
 import ProgressStrip from "../../_components/ProgressStrip";
 import RoundResults from "../../_components/RoundResults";
+import { useRoundSaver } from "../../_components/useRoundSaver";
 import { useRoundLimit } from "../../_components/TrainingRounds";
 
 /** Wrong names allowed before the answer is given away. */
@@ -83,6 +84,7 @@ export default function NameItGame({ slug }: { slug: string }) {
   const [labels, setLabels] = useState<MapLabel[]>(NO_LABELS);
   const [resetKey, setResetKey] = useState(0);
   const [newBest, setNewBest] = useState(false);
+  const { state: saved, save, reset: forget } = useRoundSaver();
 
   const [boxRef, size] = useElementSize<HTMLDivElement>();
   const best = useBestScores("nameit")[slug];
@@ -162,8 +164,11 @@ export default function NameItGame({ slug }: { slug: string }) {
         const first = Object.values(results).filter((t) => t === "first").length;
         setNewBest(saveBest("nameit", slug, { first, total: round.order.length, ms: elapsed }));
       }
+      if (done) {
+        save({ game: "nameit", slug, scope: round.scope, order: round.order, results, ms: elapsed });
+      }
     },
-    [round, target, announce, slug, elapsed],
+    [round, target, announce, slug, elapsed, save],
   );
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -216,12 +221,13 @@ export default function NameItGame({ slug }: { slug: string }) {
       setInput("");
       setElapsed(0);
       setNewBest(false);
+      forget();
       setResetKey((n) => n + 1);
       announce(null);
       // The input is back on screen after this render.
       setTimeout(() => inputRef.current?.focus(), 0);
     },
-    [announce],
+    [announce, forget],
   );
 
   const pick = useCallback(
@@ -365,6 +371,7 @@ export default function NameItGame({ slug }: { slug: string }) {
             elapsed={elapsed}
             newBest={newBest}
             best={best}
+            saved={saved}
             colorOf={colorOf}
             onPractice={(ids) => startRound(ids, "practice")}
             onReplay={() => {
